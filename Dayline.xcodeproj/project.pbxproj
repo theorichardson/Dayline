@@ -1,0 +1,700 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		0C238CF5912EB4BA24EC8E5A /* TimelineMetrics.swift in Sources */ = {isa = PBXBuildFile; fileRef = 990D9A1E313C80DCCFC64AB2 /* TimelineMetrics.swift */; };
+		12AF2B10B272194641969C79 /* EventDraft.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6A74FC558E33A6F640DC837B /* EventDraft.swift */; };
+		16FDE73733671347AB84DF3A /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 8C61310C6A5DF3DDB10EF49F /* Assets.xcassets */; };
+		192C2C2F9252345F878955BC /* DayHeaderView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6568EF627CE2AD50C1457465 /* DayHeaderView.swift */; };
+		1A188B53BB176C23E51E98CB /* CalendarPermissionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 188A82F305D373B573BE7BC1 /* CalendarPermissionView.swift */; };
+		1A8407025AFB2A6456A029CA /* GoogleSignIn in Frameworks */ = {isa = PBXBuildFile; productRef = 03C6FC6F87D7A1C5BCD04A3C /* GoogleSignIn */; };
+		1B9DF014A90FFE77EA237EF6 /* EventAttendee.swift in Sources */ = {isa = PBXBuildFile; fileRef = 69FC719149831EBED065B32B /* EventAttendee.swift */; };
+		36B5E804FCCBFD6D0D4EA395 /* DraftSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = 28AB9A5A381B4DA97195084E /* DraftSession.swift */; };
+		386466BD2A936680CB366AC5 /* RootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6FFA7E14926D522793A8867A /* RootView.swift */; };
+		44ACA6872A179C7E83A2A75C /* DayTimelineView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 238EF472D3656F5C78D2D248 /* DayTimelineView.swift */; };
+		4A6D903FECD4B6864258B481 /* Color+Contrast.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0EC27D3BC7C703397F7A9AE /* Color+Contrast.swift */; };
+		4C66579C76ADBF9FED2BB291 /* WidgetCalendarLoader.swift in Sources */ = {isa = PBXBuildFile; fileRef = 081C175A8CF740363E773ECF /* WidgetCalendarLoader.swift */; };
+		4FAC5AE3F71FDAE60DCCF9A2 /* TimelineLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4E45F6E38C8D000180C395F6 /* TimelineLayout.swift */; };
+		645BD827DF4CC7A98229A204 /* NowIndicator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 59AFACAE5DE7949E020302DC /* NowIndicator.swift */; };
+		6B9471D228D51556EC08B0BC /* VerticallyLockedScrollView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 80CAC74B268CF291F939D39E /* VerticallyLockedScrollView.swift */; };
+		80C4583CA0D63A88765257A5 /* DayPagerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CD6188C488C794683F63DF82 /* DayPagerView.swift */; };
+		8605CDEFA015E7183A28A30A /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 7A57242DD6B6A485A19D8AF5 /* Assets.xcassets */; };
+		8AE023CB2E30C64626159513 /* CreateEventSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0DE1211354E778C7255AA784 /* CreateEventSheet.swift */; };
+		8DB4D0E5DF6902CB9D0CD66A /* UpcomingEventsWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = D24315239BF83B5AD83B1EA9 /* UpcomingEventsWidget.swift */; };
+		94C0FCB1E464CF7EEF4AC330 /* EventBlockView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 68843159A9B23142DC081BB0 /* EventBlockView.swift */; };
+		96555E43E7207442AFB2C6BF /* DaylineWidget.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 1B85FF6F935A2D6276723656 /* DaylineWidget.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		98B0C59B41DC41564B0F05D5 /* CalendarSplitView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA533CE207E5C2AAA8AEA84C /* CalendarSplitView.swift */; };
+		99666F1BED45C972621E1B97 /* RSVPPicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9EBD038D571391C8A8AAF1A2 /* RSVPPicker.swift */; };
+		A37CD7F33AB73C3F6925068D /* DaylineWidgetBundle.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0EEF6FF46CDFB3DD985188CC /* DaylineWidgetBundle.swift */; };
+		AAED4FB261D75B215B398A70 /* DayView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 469BF6244B19F5EABE88EBC3 /* DayView.swift */; };
+		AB32080FBF764239D796E593 /* GoogleAuthConfig.swift in Sources */ = {isa = PBXBuildFile; fileRef = 83144BE80D475305705A9310 /* GoogleAuthConfig.swift */; };
+		ACCEC4F47A694D4FD2348749 /* CalendarEvent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8D058074AE73144C4D19F859 /* CalendarEvent.swift */; };
+		AFFFBB1133887171542AC362 /* AttendeeRowView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 106BA1A6BB4F50B181E7CE55 /* AttendeeRowView.swift */; };
+		B07F2AB50FF64114FDEC32B6 /* AllDayEventsStrip.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6B448DB0AD4CBDD902EF6954 /* AllDayEventsStrip.swift */; };
+		B364234A3EB1F2A1A2631173 /* GoogleCalendarService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0278D3C175986685FC488071 /* GoogleCalendarService.swift */; };
+		B8933B7398F345281BE58446 /* SharedTimelineScrollState.swift in Sources */ = {isa = PBXBuildFile; fileRef = D16A0D08A9AF3233753D73F2 /* SharedTimelineScrollState.swift */; };
+		BC95DD4C41E74BD23E0A38A5 /* Color+Contrast.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0EC27D3BC7C703397F7A9AE /* Color+Contrast.swift */; };
+		C2ECA53EA2FC811570D216C3 /* DatePickerSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = C6CE4AEB4691EF10819474A4 /* DatePickerSheet.swift */; };
+		C7606D7A8C5E109322798B22 /* CreateEventFAB.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A17501BC5FBC3F8E2428D6C /* CreateEventFAB.swift */; };
+		C961D159C2CBD95E70F8B51D /* DayTimelineScrollView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0B5814AF6F6A82CD6C85402 /* DayTimelineScrollView.swift */; };
+		D115ED57D0B5ED1AFF963A35 /* DayPageView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8431D2C9541E5C770CE9F269 /* DayPageView.swift */; };
+		D8B8880ACBCA0274F2803BBB /* EventDetailSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = DFA99DF8F2C7D303DAFA8599 /* EventDetailSheet.swift */; };
+		D9D3AF778FC47F21B06330F9 /* CalendarStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = B66A39945E6814E15F4F46C4 /* CalendarStore.swift */; };
+		E17842DB999CD78F658FFD63 /* MonthCalendarView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F957A8A4250071E5B6C4969F /* MonthCalendarView.swift */; };
+		E4287268CF62FBF3BD986BFA /* DaylineApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB9C1E514DC6448242DBE115 /* DaylineApp.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		4035D9F8FFEE6098EF5DF10A /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 3E79D11FCFC4C3CBCD1E760A /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 014A1B474F8A90D8EF5949F7;
+			remoteInfo = DaylineWidget;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		0256F9B8D4F7F176C77A9A0F /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				96555E43E7207442AFB2C6BF /* DaylineWidget.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
+/* Begin PBXFileReference section */
+		0278D3C175986685FC488071 /* GoogleCalendarService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GoogleCalendarService.swift; sourceTree = "<group>"; };
+		081C175A8CF740363E773ECF /* WidgetCalendarLoader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetCalendarLoader.swift; sourceTree = "<group>"; };
+		0DE1211354E778C7255AA784 /* CreateEventSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CreateEventSheet.swift; sourceTree = "<group>"; };
+		0EEF6FF46CDFB3DD985188CC /* DaylineWidgetBundle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DaylineWidgetBundle.swift; sourceTree = "<group>"; };
+		106BA1A6BB4F50B181E7CE55 /* AttendeeRowView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AttendeeRowView.swift; sourceTree = "<group>"; };
+		188A82F305D373B573BE7BC1 /* CalendarPermissionView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalendarPermissionView.swift; sourceTree = "<group>"; };
+		1B85FF6F935A2D6276723656 /* DaylineWidget.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = DaylineWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		238EF472D3656F5C78D2D248 /* DayTimelineView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DayTimelineView.swift; sourceTree = "<group>"; };
+		28AB9A5A381B4DA97195084E /* DraftSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DraftSession.swift; sourceTree = "<group>"; };
+		469BF6244B19F5EABE88EBC3 /* DayView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DayView.swift; sourceTree = "<group>"; };
+		4E45F6E38C8D000180C395F6 /* TimelineLayout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimelineLayout.swift; sourceTree = "<group>"; };
+		50E9220432D387F1AF06D704 /* Dayline.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Dayline.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		59AFACAE5DE7949E020302DC /* NowIndicator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NowIndicator.swift; sourceTree = "<group>"; };
+		6568EF627CE2AD50C1457465 /* DayHeaderView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DayHeaderView.swift; sourceTree = "<group>"; };
+		68843159A9B23142DC081BB0 /* EventBlockView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EventBlockView.swift; sourceTree = "<group>"; };
+		69FC719149831EBED065B32B /* EventAttendee.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EventAttendee.swift; sourceTree = "<group>"; };
+		6A74FC558E33A6F640DC837B /* EventDraft.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EventDraft.swift; sourceTree = "<group>"; };
+		6B448DB0AD4CBDD902EF6954 /* AllDayEventsStrip.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AllDayEventsStrip.swift; sourceTree = "<group>"; };
+		6FFA7E14926D522793A8867A /* RootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootView.swift; sourceTree = "<group>"; };
+		7A57242DD6B6A485A19D8AF5 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		80CAC74B268CF291F939D39E /* VerticallyLockedScrollView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VerticallyLockedScrollView.swift; sourceTree = "<group>"; };
+		83144BE80D475305705A9310 /* GoogleAuthConfig.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GoogleAuthConfig.swift; sourceTree = "<group>"; };
+		8431D2C9541E5C770CE9F269 /* DayPageView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DayPageView.swift; sourceTree = "<group>"; };
+		8A17501BC5FBC3F8E2428D6C /* CreateEventFAB.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CreateEventFAB.swift; sourceTree = "<group>"; };
+		8C61310C6A5DF3DDB10EF49F /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		8D058074AE73144C4D19F859 /* CalendarEvent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalendarEvent.swift; sourceTree = "<group>"; };
+		990D9A1E313C80DCCFC64AB2 /* TimelineMetrics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimelineMetrics.swift; sourceTree = "<group>"; };
+		9EBD038D571391C8A8AAF1A2 /* RSVPPicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RSVPPicker.swift; sourceTree = "<group>"; };
+		AA533CE207E5C2AAA8AEA84C /* CalendarSplitView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalendarSplitView.swift; sourceTree = "<group>"; };
+		B66A39945E6814E15F4F46C4 /* CalendarStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalendarStore.swift; sourceTree = "<group>"; };
+		BB9C1E514DC6448242DBE115 /* DaylineApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DaylineApp.swift; sourceTree = "<group>"; };
+		C0EC27D3BC7C703397F7A9AE /* Color+Contrast.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Color+Contrast.swift"; sourceTree = "<group>"; };
+		C6CE4AEB4691EF10819474A4 /* DatePickerSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DatePickerSheet.swift; sourceTree = "<group>"; };
+		CD6188C488C794683F63DF82 /* DayPagerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DayPagerView.swift; sourceTree = "<group>"; };
+		D0B5814AF6F6A82CD6C85402 /* DayTimelineScrollView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DayTimelineScrollView.swift; sourceTree = "<group>"; };
+		D16A0D08A9AF3233753D73F2 /* SharedTimelineScrollState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SharedTimelineScrollState.swift; sourceTree = "<group>"; };
+		D24315239BF83B5AD83B1EA9 /* UpcomingEventsWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UpcomingEventsWidget.swift; sourceTree = "<group>"; };
+		DFA99DF8F2C7D303DAFA8599 /* EventDetailSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EventDetailSheet.swift; sourceTree = "<group>"; };
+		F957A8A4250071E5B6C4969F /* MonthCalendarView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MonthCalendarView.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		FDF3AE81E5EE7A9671396EDE /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				1A8407025AFB2A6456A029CA /* GoogleSignIn in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		0AE7110F466110B86492E7A9 = {
+			isa = PBXGroup;
+			children = (
+				A0F919A4B90902421EE8B1C8 /* Dayline */,
+				BB885584E2038452248EBDFE /* DaylineWidget */,
+				E611FEC8A60F206448B2D9D4 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		201E6C57246D90D9F0C85FCF /* Services */ = {
+			isa = PBXGroup;
+			children = (
+				B66A39945E6814E15F4F46C4 /* CalendarStore.swift */,
+				28AB9A5A381B4DA97195084E /* DraftSession.swift */,
+				83144BE80D475305705A9310 /* GoogleAuthConfig.swift */,
+				0278D3C175986685FC488071 /* GoogleCalendarService.swift */,
+				D16A0D08A9AF3233753D73F2 /* SharedTimelineScrollState.swift */,
+				4E45F6E38C8D000180C395F6 /* TimelineLayout.swift */,
+				990D9A1E313C80DCCFC64AB2 /* TimelineMetrics.swift */,
+			);
+			path = Services;
+			sourceTree = "<group>";
+		};
+		27D28ADB041E0CCB607AEB4D /* Timeline */ = {
+			isa = PBXGroup;
+			children = (
+				6B448DB0AD4CBDD902EF6954 /* AllDayEventsStrip.swift */,
+				AA533CE207E5C2AAA8AEA84C /* CalendarSplitView.swift */,
+				6568EF627CE2AD50C1457465 /* DayHeaderView.swift */,
+				8431D2C9541E5C770CE9F269 /* DayPageView.swift */,
+				238EF472D3656F5C78D2D248 /* DayTimelineView.swift */,
+				469BF6244B19F5EABE88EBC3 /* DayView.swift */,
+				68843159A9B23142DC081BB0 /* EventBlockView.swift */,
+				F957A8A4250071E5B6C4969F /* MonthCalendarView.swift */,
+			);
+			path = Timeline;
+			sourceTree = "<group>";
+		};
+		420005C4324DCE89F1BDB710 /* Onboarding */ = {
+			isa = PBXGroup;
+			children = (
+				188A82F305D373B573BE7BC1 /* CalendarPermissionView.swift */,
+			);
+			path = Onboarding;
+			sourceTree = "<group>";
+		};
+		4F64EE1BF0217AF61E67417E /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+				7A57242DD6B6A485A19D8AF5 /* Assets.xcassets */,
+			);
+			path = Resources;
+			sourceTree = "<group>";
+		};
+		92079D7C4839D618C1795963 /* Models */ = {
+			isa = PBXGroup;
+			children = (
+				8D058074AE73144C4D19F859 /* CalendarEvent.swift */,
+				69FC719149831EBED065B32B /* EventAttendee.swift */,
+				6A74FC558E33A6F640DC837B /* EventDraft.swift */,
+			);
+			path = Models;
+			sourceTree = "<group>";
+		};
+		A0F919A4B90902421EE8B1C8 /* Dayline */ = {
+			isa = PBXGroup;
+			children = (
+				F4B8FC5B91366745C87E0284 /* App */,
+				92079D7C4839D618C1795963 /* Models */,
+				4F64EE1BF0217AF61E67417E /* Resources */,
+				201E6C57246D90D9F0C85FCF /* Services */,
+				E0553FCD854A41C0A8449632 /* Utilities */,
+				D905ACCB4FE840C389C83E99 /* Views */,
+			);
+			path = Dayline;
+			sourceTree = "<group>";
+		};
+		B0C265F6C39C260921DD32B0 /* Components */ = {
+			isa = PBXGroup;
+			children = (
+				106BA1A6BB4F50B181E7CE55 /* AttendeeRowView.swift */,
+				8A17501BC5FBC3F8E2428D6C /* CreateEventFAB.swift */,
+				0DE1211354E778C7255AA784 /* CreateEventSheet.swift */,
+				C6CE4AEB4691EF10819474A4 /* DatePickerSheet.swift */,
+				CD6188C488C794683F63DF82 /* DayPagerView.swift */,
+				D0B5814AF6F6A82CD6C85402 /* DayTimelineScrollView.swift */,
+				DFA99DF8F2C7D303DAFA8599 /* EventDetailSheet.swift */,
+				59AFACAE5DE7949E020302DC /* NowIndicator.swift */,
+				9EBD038D571391C8A8AAF1A2 /* RSVPPicker.swift */,
+				80CAC74B268CF291F939D39E /* VerticallyLockedScrollView.swift */,
+			);
+			path = Components;
+			sourceTree = "<group>";
+		};
+		BB885584E2038452248EBDFE /* DaylineWidget */ = {
+			isa = PBXGroup;
+			children = (
+				8C61310C6A5DF3DDB10EF49F /* Assets.xcassets */,
+				0EEF6FF46CDFB3DD985188CC /* DaylineWidgetBundle.swift */,
+				D24315239BF83B5AD83B1EA9 /* UpcomingEventsWidget.swift */,
+				081C175A8CF740363E773ECF /* WidgetCalendarLoader.swift */,
+			);
+			path = DaylineWidget;
+			sourceTree = "<group>";
+		};
+		D905ACCB4FE840C389C83E99 /* Views */ = {
+			isa = PBXGroup;
+			children = (
+				6FFA7E14926D522793A8867A /* RootView.swift */,
+				B0C265F6C39C260921DD32B0 /* Components */,
+				420005C4324DCE89F1BDB710 /* Onboarding */,
+				27D28ADB041E0CCB607AEB4D /* Timeline */,
+			);
+			path = Views;
+			sourceTree = "<group>";
+		};
+		E0553FCD854A41C0A8449632 /* Utilities */ = {
+			isa = PBXGroup;
+			children = (
+				C0EC27D3BC7C703397F7A9AE /* Color+Contrast.swift */,
+			);
+			path = Utilities;
+			sourceTree = "<group>";
+		};
+		E611FEC8A60F206448B2D9D4 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				50E9220432D387F1AF06D704 /* Dayline.app */,
+				1B85FF6F935A2D6276723656 /* DaylineWidget.appex */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		F4B8FC5B91366745C87E0284 /* App */ = {
+			isa = PBXGroup;
+			children = (
+				BB9C1E514DC6448242DBE115 /* DaylineApp.swift */,
+			);
+			path = App;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		014A1B474F8A90D8EF5949F7 /* DaylineWidget */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = FFB83D4E9314277D3E3B6B7A /* Build configuration list for PBXNativeTarget "DaylineWidget" */;
+			buildPhases = (
+				388EBAFB31037BFCDC2441C3 /* Sources */,
+				CEE64B1B73CA269C4FF00D6D /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = DaylineWidget;
+			packageProductDependencies = (
+			);
+			productName = DaylineWidget;
+			productReference = 1B85FF6F935A2D6276723656 /* DaylineWidget.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+		70516CE63FE621A26A77D41D /* Dayline */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 43004FAF40324E21BBC90568 /* Build configuration list for PBXNativeTarget "Dayline" */;
+			buildPhases = (
+				C7E894BD221113EE42534213 /* Sources */,
+				13624E1F9D2A7C7F41C33B59 /* Resources */,
+				FDF3AE81E5EE7A9671396EDE /* Frameworks */,
+				0256F9B8D4F7F176C77A9A0F /* Embed Foundation Extensions */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				4D174D855D2C3B2B66F1C237 /* PBXTargetDependency */,
+			);
+			name = Dayline;
+			packageProductDependencies = (
+				03C6FC6F87D7A1C5BCD04A3C /* GoogleSignIn */,
+			);
+			productName = Dayline;
+			productReference = 50E9220432D387F1AF06D704 /* Dayline.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		3E79D11FCFC4C3CBCD1E760A /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1430;
+				TargetAttributes = {
+					014A1B474F8A90D8EF5949F7 = {
+						DevelopmentTeam = YW3FCY33TJ;
+						ProvisioningStyle = Automatic;
+					};
+					70516CE63FE621A26A77D41D = {
+						DevelopmentTeam = YW3FCY33TJ;
+						ProvisioningStyle = Automatic;
+					};
+				};
+			};
+			buildConfigurationList = 39AE9989F354E9EB3DAD9BE7 /* Build configuration list for PBXProject "Dayline" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = 0AE7110F466110B86492E7A9;
+			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				172105701891E09E4012AE3D /* XCRemoteSwiftPackageReference "GoogleSignIn-iOS" */,
+			);
+			preferredProjectObjectVersion = 77;
+			productRefGroup = E611FEC8A60F206448B2D9D4 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				70516CE63FE621A26A77D41D /* Dayline */,
+				014A1B474F8A90D8EF5949F7 /* DaylineWidget */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		13624E1F9D2A7C7F41C33B59 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				8605CDEFA015E7183A28A30A /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		CEE64B1B73CA269C4FF00D6D /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				16FDE73733671347AB84DF3A /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		388EBAFB31037BFCDC2441C3 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				BC95DD4C41E74BD23E0A38A5 /* Color+Contrast.swift in Sources */,
+				A37CD7F33AB73C3F6925068D /* DaylineWidgetBundle.swift in Sources */,
+				8DB4D0E5DF6902CB9D0CD66A /* UpcomingEventsWidget.swift in Sources */,
+				4C66579C76ADBF9FED2BB291 /* WidgetCalendarLoader.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		C7E894BD221113EE42534213 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B07F2AB50FF64114FDEC32B6 /* AllDayEventsStrip.swift in Sources */,
+				AFFFBB1133887171542AC362 /* AttendeeRowView.swift in Sources */,
+				ACCEC4F47A694D4FD2348749 /* CalendarEvent.swift in Sources */,
+				1A188B53BB176C23E51E98CB /* CalendarPermissionView.swift in Sources */,
+				98B0C59B41DC41564B0F05D5 /* CalendarSplitView.swift in Sources */,
+				D9D3AF778FC47F21B06330F9 /* CalendarStore.swift in Sources */,
+				4A6D903FECD4B6864258B481 /* Color+Contrast.swift in Sources */,
+				C7606D7A8C5E109322798B22 /* CreateEventFAB.swift in Sources */,
+				8AE023CB2E30C64626159513 /* CreateEventSheet.swift in Sources */,
+				C2ECA53EA2FC811570D216C3 /* DatePickerSheet.swift in Sources */,
+				192C2C2F9252345F878955BC /* DayHeaderView.swift in Sources */,
+				D115ED57D0B5ED1AFF963A35 /* DayPageView.swift in Sources */,
+				80C4583CA0D63A88765257A5 /* DayPagerView.swift in Sources */,
+				C961D159C2CBD95E70F8B51D /* DayTimelineScrollView.swift in Sources */,
+				44ACA6872A179C7E83A2A75C /* DayTimelineView.swift in Sources */,
+				AAED4FB261D75B215B398A70 /* DayView.swift in Sources */,
+				E4287268CF62FBF3BD986BFA /* DaylineApp.swift in Sources */,
+				36B5E804FCCBFD6D0D4EA395 /* DraftSession.swift in Sources */,
+				1B9DF014A90FFE77EA237EF6 /* EventAttendee.swift in Sources */,
+				94C0FCB1E464CF7EEF4AC330 /* EventBlockView.swift in Sources */,
+				D8B8880ACBCA0274F2803BBB /* EventDetailSheet.swift in Sources */,
+				12AF2B10B272194641969C79 /* EventDraft.swift in Sources */,
+				AB32080FBF764239D796E593 /* GoogleAuthConfig.swift in Sources */,
+				B364234A3EB1F2A1A2631173 /* GoogleCalendarService.swift in Sources */,
+				E17842DB999CD78F658FFD63 /* MonthCalendarView.swift in Sources */,
+				645BD827DF4CC7A98229A204 /* NowIndicator.swift in Sources */,
+				99666F1BED45C972621E1B97 /* RSVPPicker.swift in Sources */,
+				386466BD2A936680CB366AC5 /* RootView.swift in Sources */,
+				B8933B7398F345281BE58446 /* SharedTimelineScrollState.swift in Sources */,
+				4FAC5AE3F71FDAE60DCCF9A2 /* TimelineLayout.swift in Sources */,
+				0C238CF5912EB4BA24EC8E5A /* TimelineMetrics.swift in Sources */,
+				6B9471D228D51556EC08B0BC /* VerticallyLockedScrollView.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		4D174D855D2C3B2B66F1C237 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 014A1B474F8A90D8EF5949F7 /* DaylineWidget */;
+			targetProxy = 4035D9F8FFEE6098EF5DF10A /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		25BAA448E9108F51057C09E1 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.9;
+			};
+			name = Release;
+		};
+		2C7839ED8F7CC298EDC19A24 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = YW3FCY33TJ;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				INFOPLIST_FILE = Dayline/Resources/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.theodorerichardson.dayline;
+				PRODUCT_NAME = Dayline;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.9;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+		3D02DA9DE808AA79FAF4D745 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = YW3FCY33TJ;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = DaylineWidget/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks";
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.theodorerichardson.dayline.widget;
+				PRODUCT_NAME = DaylineWidget;
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 5.9;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		42DCE9AA2C5C6F1FDC7E5122 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = YW3FCY33TJ;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				INFOPLIST_FILE = Dayline/Resources/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.theodorerichardson.dayline;
+				PRODUCT_NAME = Dayline;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.9;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		4D7F24E49C4D2ABFA6BAA7F1 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = YW3FCY33TJ;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = DaylineWidget/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks";
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.theodorerichardson.dayline.widget;
+				PRODUCT_NAME = DaylineWidget;
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 5.9;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+		68509FCF72EF3ABB33955BAF /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.9;
+			};
+			name = Debug;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		39AE9989F354E9EB3DAD9BE7 /* Build configuration list for PBXProject "Dayline" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				68509FCF72EF3ABB33955BAF /* Debug */,
+				25BAA448E9108F51057C09E1 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		43004FAF40324E21BBC90568 /* Build configuration list for PBXNativeTarget "Dayline" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				42DCE9AA2C5C6F1FDC7E5122 /* Debug */,
+				2C7839ED8F7CC298EDC19A24 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		FFB83D4E9314277D3E3B6B7A /* Build configuration list for PBXNativeTarget "DaylineWidget" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				3D02DA9DE808AA79FAF4D745 /* Debug */,
+				4D7F24E49C4D2ABFA6BAA7F1 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		172105701891E09E4012AE3D /* XCRemoteSwiftPackageReference "GoogleSignIn-iOS" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/google/GoogleSignIn-iOS";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 8.0.0;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		03C6FC6F87D7A1C5BCD04A3C /* GoogleSignIn */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 172105701891E09E4012AE3D /* XCRemoteSwiftPackageReference "GoogleSignIn-iOS" */;
+			productName = GoogleSignIn;
+		};
+/* End XCSwiftPackageProductDependency section */
+	};
+	rootObject = 3E79D11FCFC4C3CBCD1E760A /* Project object */;
+}

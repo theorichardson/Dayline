@@ -1,0 +1,75 @@
+import Foundation
+
+struct EventDraft: Identifiable, Hashable {
+    let id: UUID
+    let day: Date
+    var startDate: Date
+    var endDate: Date
+
+    init(id: UUID = UUID(), day: Date, startDate: Date, endDate: Date) {
+        self.id = id
+        self.day = Calendar.current.startOfDay(for: day)
+        self.startDate = startDate
+        self.endDate = max(endDate, startDate.addingTimeInterval(30 * 60))
+    }
+
+    /// Default Google Calendar–style duration.
+    static func thirtyMinutes(day: Date, startingAt startDate: Date) -> EventDraft {
+        EventDraft(
+            day: day,
+            startDate: startDate,
+            endDate: startDate.addingTimeInterval(30 * 60)
+        )
+    }
+
+    /// Apple Calendar–style draft for the selected day (no timeline slot required).
+    static func defaultForDay(_ day: Date, referenceNow: Date = .now) -> EventDraft {
+        .thirtyMinutes(day: day, startingAt: defaultStart(for: day, referenceNow: referenceNow))
+    }
+
+    /// Next half-hour boundary on `day`, matching timeline snap behavior.
+    static func defaultStart(for day: Date, referenceNow: Date = .now) -> Date {
+        let calendar = Calendar.current
+        let dayStart = calendar.startOfDay(for: day)
+
+        let base: Date
+        if calendar.isDate(day, inSameDayAs: referenceNow) {
+            base = referenceNow
+        } else {
+            let comps = calendar.dateComponents([.hour, .minute], from: referenceNow)
+            base = calendar.date(
+                bySettingHour: comps.hour ?? 9,
+                minute: comps.minute ?? 0,
+                second: 0,
+                of: dayStart
+            ) ?? dayStart.addingTimeInterval(9 * 3600)
+        }
+
+        return snapUpToHalfHour(base, on: dayStart)
+    }
+
+    private static func snapUpToHalfHour(_ date: Date, on dayStart: Date) -> Date {
+        let minutes = date.timeIntervalSince(dayStart) / 60
+        let snapped = (minutes / 30).rounded(.up) * 30
+        // Leave room for a 30-minute default duration within the day.
+        let clamped = min(max(snapped, 0), Double(24 * 60 - 30))
+        return dayStart.addingTimeInterval(clamped * 60)
+    }
+
+    func updating(startDate: Date? = nil, endDate: Date? = nil) -> EventDraft {
+        EventDraft(
+            id: id,
+            day: day,
+            startDate: startDate ?? self.startDate,
+            endDate: endDate ?? self.endDate
+        )
+    }
+
+    var startMinute: CGFloat {
+        CGFloat(startDate.timeIntervalSince(Calendar.current.startOfDay(for: day)) / 60)
+    }
+
+    var endMinute: CGFloat {
+        CGFloat(endDate.timeIntervalSince(Calendar.current.startOfDay(for: day)) / 60)
+    }
+}
