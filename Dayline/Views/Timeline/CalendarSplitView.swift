@@ -186,6 +186,8 @@ private struct CalendarSplitHeaderView: View {
                     .buttonStyle(.borderless)
             }
 
+            GoogleSyncMenuButton()
+
             if let onShowDayView {
                 Button(action: onShowDayView) {
                     Image(systemName: "list.bullet")

@@ -46,6 +46,24 @@ enum RSVPStatus: String, Hashable, CaseIterable {
         case .unknown: return "Unknown"
         }
     }
+
+    /// Guests list: acceptances, then denials, then unknowns / no reply.
+    var guestSortPriority: Int {
+        switch self {
+        case .accepted: return 0
+        case .declined: return 1
+        case .tentative, .needsAction, .unknown: return 2
+        }
+    }
+
+    var statusSymbolName: String {
+        switch self {
+        case .accepted: return "checkmark.circle.fill"
+        case .declined: return "xmark.circle.fill"
+        case .tentative: return "questionmark.circle.fill"
+        case .needsAction, .unknown: return "questionmark.circle.fill"
+        }
+    }
 }
 
 struct EventAttendee: Identifiable, Hashable {

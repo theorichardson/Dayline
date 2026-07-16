@@ -19,9 +19,12 @@ final class CalendarStore: ObservableObject {
     @Published private(set) var isLoading = false
     @Published private(set) var lastErrorMessage: String?
     @Published private(set) var writableCalendars: [WritableCalendarOption] = []
+    @Published private(set) var isGoogleOverlayActive = false
 
     private let eventStore = EKEventStore()
     private nonisolated(unsafe) var changeObserver: NSObjectProtocol?
+    /// Latest Google API payload; re-applied after every EventKit reload.
+    private var latestGoogleEvents: [CalendarEvent] = []
 
     init(selectedDay: Date = Date()) {
         self.selectedDay = Calendar.current.startOfDay(for: selectedDay)
@@ -93,13 +96,14 @@ final class CalendarStore: ObservableObject {
     func selectDay(_ date: Date) {
         let start = Calendar.current.startOfDay(for: date)
         guard start != selectedDay else { return }
-        // Load the tapped day synchronously so the day page never mounts empty
-        // and then jumps when EventKit results arrive (all-day strip / events).
+        // Warm selection + neighbors synchronously so month taps / pager jumps feel instant.
         if hasCalendarAccess {
-            loadDayNow(start)
+            warmDaysAround(start, radius: 1)
         }
         selectedDay = start
-        Task { await ensureEvents(around: start) }
+        // Background: expand the warm window + prune. Never reload whole month grids here —
+        // that made tapping days in the month view hitch hard.
+        Task { await warmSelectionWindow(around: start) }
     }
 
     func shiftDay(by value: Int) {
@@ -123,9 +127,10 @@ final class CalendarStore: ObservableObject {
 
     func releaseRetainedMonths() {
         retainedMonthStarts.removeAll()
-        Task { await ensureEvents(around: selectedDay) }
+        Task { await warmSelectionWindow(around: selectedDay) }
     }
 
+    /// Full refresh used on launch / foreground / EventKit change — not on every day tap.
     func ensureEvents(around day: Date) async {
         guard hasCalendarAccess else {
             eventsByDay = [:]
@@ -136,16 +141,11 @@ final class CalendarStore: ObservableObject {
         lastErrorMessage = nil
         defer { isLoading = false }
 
-        let calendar = Calendar.current
-        let center = calendar.startOfDay(for: day)
-
-        for offset in -1...1 {
-            guard let target = calendar.date(byAdding: .day, value: offset, to: center) else { continue }
-            await loadDay(target)
-        }
+        let center = Calendar.current.startOfDay(for: day)
+        warmDaysAround(center, radius: 2)
 
         for month in retainedMonthStarts {
-            await loadMonthGrid(month)
+            fillMonthGridGaps(month)
         }
 
         prune(to: keepSet(around: center))
@@ -156,26 +156,106 @@ final class CalendarStore: ObservableObject {
     func ensureMonthEvents(_ month: Date) async {
         guard hasCalendarAccess else { return }
 
-        isLoading = true
-        lastErrorMessage = nil
-        defer { isLoading = false }
-
         let start = Self.startOfMonth(for: month)
         retainedMonthStarts.insert(start)
+        // Only fetch days we don't already have — month swipes must stay light.
         for retained in retainedMonthStarts {
-            await loadMonthGrid(retained)
+            fillMonthGridGaps(retained)
         }
         prune(to: keepSet(around: selectedDay))
-        refreshWritableCalendars()
     }
 
     func reloadVisibleDays() async {
         await ensureEvents(around: selectedDay)
     }
 
-    private func loadMonthGrid(_ month: Date) async {
+    /// Lightweight follow-up after selectDay — no isLoading, widgets, or month re-fetch.
+    private func warmSelectionWindow(around day: Date) async {
+        guard hasCalendarAccess else { return }
+        let center = Calendar.current.startOfDay(for: day)
+        warmDaysAround(center, radius: 2)
+        prune(to: keepSet(around: center))
+    }
+
+    private func warmDaysAround(_ day: Date, radius: Int) {
+        let calendar = Calendar.current
+        let center = calendar.startOfDay(for: day)
+        for offset in -radius...radius {
+            guard let target = calendar.date(byAdding: .day, value: offset, to: center) else { continue }
+            loadDayNow(target)
+        }
+    }
+
+    /// Populate missing month-grid days only (skip EventKit work for already-cached days).
+    private func fillMonthGridGaps(_ month: Date) {
+        let calendar = Calendar.current
         for day in Self.daysInMonthGrid(for: month) {
-            await loadDay(day)
+            let key = calendar.startOfDay(for: day)
+            if eventsByDay[key] == nil {
+                loadDayNow(key)
+            }
+        }
+    }
+
+    /// Time window the Google live sync should cover (±2 days around selection).
+    var googleSyncWindow: (start: Date, end: Date) {
+        let calendar = Calendar.current
+        let center = calendar.startOfDay(for: selectedDay)
+        let start = calendar.date(byAdding: .day, value: -2, to: center) ?? center
+        let end = calendar.date(byAdding: .day, value: 3, to: center) ?? center.addingTimeInterval(3 * 24 * 3600)
+        return (start, end)
+    }
+
+    /// Merge fresher Google Calendar API events onto the EventKit cache.
+    func applyGoogleEvents(_ remote: [CalendarEvent]) {
+        // Skip no-op publishes — live sync often returns identical payloads.
+        if remote == latestGoogleEvents, isGoogleOverlayActive { return }
+
+        latestGoogleEvents = remote
+        isGoogleOverlayActive = true
+
+        // Re-merge only the visible day window. Retained month grids stay on EventKit
+        // until the user opens those days — rewriting ~130 cells per poll made month
+        // taps and day swipes hitch.
+        warmDaysAround(selectedDay, radius: 2)
+    }
+
+    func clearGoogleOverlay() {
+        latestGoogleEvents = []
+        isGoogleOverlayActive = false
+        Task { await reloadVisibleDays() }
+    }
+
+    private static func mergeDay(local: [CalendarEvent], google: [CalendarEvent], day: Date) -> [CalendarEvent] {
+        let calendar = Calendar.current
+        let dayStart = calendar.startOfDay(for: day)
+        guard let dayEnd = calendar.date(byAdding: .day, value: 1, to: dayStart) else { return local }
+
+        let googleForDay = google.filter { event in
+            event.startDate < dayEnd && event.endDate > dayStart
+        }
+
+        var usedGoogleIDs = Set<String>()
+        var merged: [CalendarEvent] = local.map { localEvent in
+            guard let match = bestGoogleMatch(for: localEvent, in: googleForDay) else {
+                return localEvent
+            }
+            usedGoogleIDs.insert(match.id)
+            return CalendarEvent.merging(local: localEvent, google: match)
+        }
+
+        for remote in googleForDay {
+            if usedGoogleIDs.contains(remote.id) { continue }
+            if merged.contains(where: { eventsLikelySame($0, remote) }) { continue }
+            merged.append(remote)
+            usedGoogleIDs.insert(remote.id)
+        }
+
+        return merged.sorted { lhs, rhs in
+            if lhs.isAllDay != rhs.isAllDay {
+                return lhs.isAllDay && !rhs.isAllDay
+            }
+            return lhs.startDate < rhs.startDate
         }
     }
 
@@ -339,9 +419,15 @@ final class CalendarStore: ObservableObject {
             }
 
         let mapped = ekEvents.map(CalendarEvent.init(ekEvent:))
+        let withGoogle: [CalendarEvent]
+        if latestGoogleEvents.isEmpty {
+            withGoogle = mapped
+        } else {
+            withGoogle = Self.mergeDay(local: mapped, google: latestGoogleEvents, day: start)
+        }
         // Avoid publishing identical data — prevents a needless day-page re-layout.
-        if eventsByDay[start] != mapped {
-            eventsByDay[start] = mapped
+        if eventsByDay[start] != withGoogle {
+            eventsByDay[start] = withGoogle
         }
     }
 
@@ -372,11 +458,50 @@ final class CalendarStore: ObservableObject {
     }
 }
 
+private extension CalendarStore {
+    static func bestGoogleMatch(for local: CalendarEvent, in google: [CalendarEvent]) -> CalendarEvent? {
+        if let uid = local.externalIdentifier {
+            let uidMatches = google.filter {
+                CalendarEvent.externalIdentifiersMatch($0.externalIdentifier, uid)
+            }
+            if let preferred = uidMatches.first(where: \.canRSVP) ?? uidMatches.first {
+                return preferred
+            }
+        }
+
+        // EventKit sometimes lacks / differs on external ids — fall back to start + title.
+        let looseMatches = google.filter { remote in
+            remote.title == local.title
+                && abs(remote.startDate.timeIntervalSince(local.startDate)) < 60
+                && remote.isAllDay == local.isAllDay
+        }
+        return looseMatches.first(where: \.canRSVP) ?? looseMatches.first
+    }
+
+    static func eventsLikelySame(_ lhs: CalendarEvent, _ rhs: CalendarEvent) -> Bool {
+        if lhs.id == rhs.id { return true }
+        if CalendarEvent.externalIdentifiersMatch(lhs.externalIdentifier, rhs.externalIdentifier) {
+            return true
+        }
+        if let leftGoogle = lhs.googleEventId, let rightGoogle = rhs.googleEventId,
+           leftGoogle == rightGoogle,
+           lhs.googleCalendarId == rhs.googleCalendarId {
+            return true
+        }
+        return lhs.title == rhs.title
+            && abs(lhs.startDate.timeIntervalSince(rhs.startDate)) < 60
+            && lhs.isAllDay == rhs.isAllDay
+    }
+}
+
 private extension CalendarEvent {
     init(replacing old: CalendarEvent, attendees: [EventAttendee], myStatus: RSVPStatus) {
         id = old.id
         eventIdentifier = old.eventIdentifier
         externalIdentifier = old.externalIdentifier
+        googleCalendarId = old.googleCalendarId
+        googleEventId = old.googleEventId
+        googleAccountEmail = old.googleAccountEmail
         title = old.title
         startDate = old.startDate
         endDate = old.endDate

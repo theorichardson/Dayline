@@ -55,6 +55,10 @@ targets:
         NSCalendarsFullAccessUsageDescription: Dayline needs access to your calendars to show your schedule, including Google Calendar events synced on this iPhone.
         NSCalendarsUsageDescription: Dayline needs access to your calendars to show your schedule, including Google Calendar events synced on this iPhone.
         ITSAppUsesNonExemptEncryption: false
+        CFBundleURLTypes:
+          - CFBundleURLName: GoogleSignIn
+            CFBundleURLSchemes:
+              - com.googleusercontent.apps.579489199206-c6kmb9u6kuntv4pdagq70recrn1bqki6
 
   DaylineWidget:
     type: app-extension

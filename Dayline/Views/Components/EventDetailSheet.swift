@@ -61,7 +61,23 @@ struct EventDetailSheet: View {
                             Button("Sign in with Google to RSVP") {
                                 Task {
                                     do {
-                                        try await googleCalendar.signIn()
+                                        try await googleCalendar.addAccount()
+                                    } catch {
+                                        rsvpMessage = error.localizedDescription
+                                    }
+                                }
+                            }
+                        } else if let owner = event.googleAccountEmail,
+                                  !googleCalendar.accounts.contains(where: {
+                                      $0.email.lowercased() == owner.lowercased()
+                                  }) {
+                            Text("This invite belongs to \(owner). Add that Google account to RSVP.")
+                                .font(.footnote)
+                                .foregroundStyle(.secondary)
+                            Button("Add Google account…") {
+                                Task {
+                                    do {
+                                        try await googleCalendar.addAccount()
                                     } catch {
                                         rsvpMessage = error.localizedDescription
                                     }
@@ -79,8 +95,8 @@ struct EventDetailSheet: View {
 
                 if !event.attendees.isEmpty {
                     Section("Guests · \(event.attendees.count)") {
-                        ForEach(event.attendees) { attendee in
-                            AttendeeRowView(attendee: displayedAttendee(attendee))
+                        ForEach(sortedGuests) { attendee in
+                            AttendeeRowView(attendee: attendee)
                         }
                     }
                 }
@@ -99,6 +115,17 @@ struct EventDetailSheet: View {
                 }
             }
         }
+    }
+
+    private var sortedGuests: [EventAttendee] {
+        event.attendees
+            .map(displayedAttendee)
+            .sorted { lhs, rhs in
+                let left = lhs.status.guestSortPriority
+                let right = rhs.status.guestSortPriority
+                if left != right { return left < right }
+                return lhs.displayName.localizedCaseInsensitiveCompare(rhs.displayName) == .orderedAscending
+            }
     }
 
     private func displayedAttendee(_ attendee: EventAttendee) -> EventAttendee {
@@ -120,14 +147,25 @@ struct EventDetailSheet: View {
 
         do {
             let updated = try await googleCalendar.setRSVP(
+                googleCalendarId: event.googleCalendarId,
+                googleEventId: event.googleEventId,
+                googleAccountEmail: event.googleAccountEmail,
                 iCalUID: event.externalIdentifier,
+                startDate: event.startDate,
+                title: event.title,
                 status: status
             )
             myStatus = updated
             calendarStore.updateLocalRSVP(eventIdentifier: event.eventIdentifier, status: updated)
             rsvpMessage = "Response saved to Google Calendar."
         } catch {
-            rsvpMessage = error.localizedDescription
+            if let googleError = error as? GoogleCalendarError,
+               case .eventNotFound = googleError,
+               googleCalendar.isSignedIn {
+                rsvpMessage = "Couldn't find this event. Try Add Google account… if it belongs to another inbox."
+            } else {
+                rsvpMessage = error.localizedDescription
+            }
         }
     }
 

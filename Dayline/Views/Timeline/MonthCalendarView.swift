@@ -295,6 +295,7 @@ private struct MonthGridPage: View {
                     ForEach(week, id: \.self) { day in
                         dayCell(day)
                             .frame(maxWidth: .infinity)
+                            .frame(height: MonthGridMetrics.rowHeight)
                     }
                 }
             }
@@ -312,33 +313,34 @@ private struct MonthGridPage: View {
         let dayNumber = calendar.component(.day, from: day)
         let stripes = eventColorsByDay[dayStart] ?? []
 
-        return VStack(spacing: 2) {
-            Text("\(dayNumber)")
-                .font(.body.weight(isSelected || isToday ? .bold : .semibold))
-                .foregroundStyle(dayNumberColor(
-                    isSelected: isSelected,
-                    isToday: isToday,
-                    inDisplayedMonth: inDisplayedMonth
-                ))
-                .frame(width: MonthGridMetrics.dayNumberSize, height: MonthGridMetrics.dayNumberSize)
-                .background {
-                    if isSelected {
-                        Circle()
-                            .fill(Color.accentColor)
-                    }
-                }
-
-            DayEventStripePill(colors: stripes)
-                .opacity(inDisplayedMonth ? 1 : 0.4)
-        }
-        .frame(maxWidth: .infinity, minHeight: MonthGridMetrics.rowHeight, alignment: .top)
-        .contentShape(Rectangle())
-        .onTapGesture {
+        return Button {
             onSelectDay(day)
+        } label: {
+            VStack(spacing: 2) {
+                Text("\(dayNumber)")
+                    .font(.body.weight(isSelected || isToday ? .bold : .semibold))
+                    .foregroundStyle(dayNumberColor(
+                        isSelected: isSelected,
+                        isToday: isToday,
+                        inDisplayedMonth: inDisplayedMonth
+                    ))
+                    .frame(width: MonthGridMetrics.dayNumberSize, height: MonthGridMetrics.dayNumberSize)
+                    .background {
+                        if isSelected {
+                            Circle()
+                                .fill(Color.accentColor)
+                        }
+                    }
+
+                DayEventStripePill(colors: stripes)
+                    .opacity(inDisplayedMonth ? 1 : 0.4)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+            .contentShape(Rectangle())
         }
+        .buttonStyle(.plain)
         .accessibilityLabel(accessibilityLabel(for: day, eventCount: stripes.count))
         .accessibilityAddTraits(isSelected ? .isSelected : [])
-        .accessibilityAddTraits(.isButton)
     }
 
     private func accessibilityLabel(for day: Date, eventCount: Int) -> String {

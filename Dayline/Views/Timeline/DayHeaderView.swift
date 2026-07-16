@@ -27,6 +27,8 @@ struct DayHeaderView: View {
                     .buttonStyle(.borderless)
             }
 
+            GoogleSyncMenuButton()
+
             if let onShowCalendar {
                 Button(action: onShowCalendar) {
                     Image(systemName: "calendar")

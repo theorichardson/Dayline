@@ -5,6 +5,12 @@ struct CalendarEvent: Identifiable, Hashable {
     let id: String
     let eventIdentifier: String
     let externalIdentifier: String?
+    /// Google Calendar API calendar id when known (from live sync overlay).
+    let googleCalendarId: String?
+    /// Google Calendar API event id when known (from live sync overlay).
+    let googleEventId: String?
+    /// Signed-in Google account email that owns this API copy (for multi-account RSVP).
+    let googleAccountEmail: String?
     let title: String
     let startDate: Date
     let endDate: Date
@@ -24,6 +30,9 @@ struct CalendarEvent: Identifiable, Hashable {
         id = identifier
         eventIdentifier = identifier
         externalIdentifier = ekEvent.calendarItemExternalIdentifier
+        googleCalendarId = nil
+        googleEventId = nil
+        googleAccountEmail = nil
         title = ekEvent.title?.isEmpty == false ? ekEvent.title! : "(No title)"
         startDate = ekEvent.startDate
         endDate = ekEvent.endDate
