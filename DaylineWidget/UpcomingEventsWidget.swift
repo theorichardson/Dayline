@@ -167,12 +167,12 @@ struct UpcomingWidgetView: View {
         .padding(.horizontal, 7)
         .padding(.vertical, 5)
         .background {
-            RoundedRectangle(cornerRadius: 5, style: .continuous)
+            RoundedRectangle(cornerRadius: 7, style: .continuous)
                 .fill(accepted ? color : Color.clear)
         }
         .overlay {
             if !accepted {
-                RoundedRectangle(cornerRadius: 5, style: .continuous)
+                RoundedRectangle(cornerRadius: 7, style: .continuous)
                     .strokeBorder(color, lineWidth: 1.5)
             }
         }

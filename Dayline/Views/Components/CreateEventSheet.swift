@@ -13,6 +13,8 @@ struct CreateEventSheet: View {
     @State private var calendarID: String?
     @State private var errorMessage: String?
     @State private var isSaving = false
+    @State private var savedTimedStart: Date?
+    @State private var savedTimedEnd: Date?
 
     init(draftSession: DraftSession, initialDraft: EventDraft) {
         self.draftSession = draftSession
@@ -27,12 +29,18 @@ struct CreateEventSheet: View {
                     TextField("Add title", text: $title)
                         .textInputAutocapitalization(.sentences)
 
-                    DatePicker("Starts", selection: $working.startDate, displayedComponents: [.date, .hourAndMinute])
+                    Toggle("All-day", isOn: allDayBinding)
+
+                    DatePicker(
+                        "Starts",
+                        selection: $working.startDate,
+                        displayedComponents: datePickerComponents
+                    )
                     DatePicker(
                         "Ends",
                         selection: $working.endDate,
                         in: working.startDate...,
-                        displayedComponents: [.date, .hourAndMinute]
+                        displayedComponents: datePickerComponents
                     )
                 }
 
@@ -92,14 +100,34 @@ struct CreateEventSheet: View {
             .onChange(of: working) { _, newValue in
                 draftSession.update(newValue)
             }
+            .onChange(of: working.startDate) { _, newStart in
+                if working.endDate < newStart {
+                    working.endDate = working.isAllDay
+                        ? Calendar.current.startOfDay(for: newStart)
+                        : newStart.addingTimeInterval(30 * 60)
+                }
+            }
             .onChange(of: draftSession.draft) { _, newValue in
                 // Keep sheet fields in sync when the timeline resizes the draft.
                 guard let newValue, newValue.id == working.id else { return }
-                if newValue.startDate != working.startDate || newValue.endDate != working.endDate {
+                if newValue.startDate != working.startDate
+                    || newValue.endDate != working.endDate
+                    || newValue.isAllDay != working.isAllDay {
                     working = newValue
                 }
             }
         }
+    }
+
+    private var datePickerComponents: DatePickerComponents {
+        working.isAllDay ? [.date] : [.date, .hourAndMinute]
+    }
+
+    private var allDayBinding: Binding<Bool> {
+        Binding(
+            get: { working.isAllDay },
+            set: { setAllDay($0) }
+        )
     }
 
     private var preferredCalendarID: String? {
@@ -114,6 +142,44 @@ struct CreateEventSheet: View {
         return calendars.first?.id
     }
 
+    private func setAllDay(_ allDay: Bool) {
+        let calendar = Calendar.current
+        if allDay {
+            if !working.isAllDay {
+                savedTimedStart = working.startDate
+                savedTimedEnd = working.endDate
+            }
+            let start = calendar.startOfDay(for: working.startDate)
+            let end = max(calendar.startOfDay(for: working.endDate), start)
+            working = working.updating(startDate: start, endDate: end, isAllDay: true)
+            return
+        }
+
+        let startDay = calendar.startOfDay(for: working.startDate)
+        let endDay = calendar.startOfDay(for: working.endDate)
+        let restoredStart: Date
+        let restoredEnd: Date
+
+        if let savedTimedStart, let savedTimedEnd {
+            let startTime = calendar.dateComponents([.hour, .minute, .second], from: savedTimedStart)
+            let endTime = calendar.dateComponents([.hour, .minute, .second], from: savedTimedEnd)
+            restoredStart = calendar.date(byAdding: startTime, to: startDay)
+                ?? startDay.addingTimeInterval(9 * 3600)
+            let candidateEnd = calendar.date(byAdding: endTime, to: endDay)
+                ?? restoredStart.addingTimeInterval(30 * 60)
+            restoredEnd = max(candidateEnd, restoredStart.addingTimeInterval(30 * 60))
+        } else {
+            restoredStart = EventDraft.defaultStart(for: startDay)
+            restoredEnd = restoredStart.addingTimeInterval(30 * 60)
+        }
+
+        working = working.updating(
+            startDate: restoredStart,
+            endDate: restoredEnd,
+            isAllDay: false
+        )
+    }
+
     private func save() async {
         isSaving = true
         errorMessage = nil
@@ -124,6 +190,7 @@ struct CreateEventSheet: View {
                 title: title,
                 startDate: working.startDate,
                 endDate: working.endDate,
+                isAllDay: working.isAllDay,
                 calendarIdentifier: calendarID,
                 location: location.isEmpty ? nil : location,
                 notes: notes.isEmpty ? nil : notes

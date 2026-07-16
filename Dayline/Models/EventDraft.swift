@@ -5,12 +5,29 @@ struct EventDraft: Identifiable, Hashable {
     let day: Date
     var startDate: Date
     var endDate: Date
+    /// When true, `startDate` / `endDate` are inclusive calendar days (start-of-day).
+    var isAllDay: Bool
 
-    init(id: UUID = UUID(), day: Date, startDate: Date, endDate: Date) {
+    init(
+        id: UUID = UUID(),
+        day: Date,
+        startDate: Date,
+        endDate: Date,
+        isAllDay: Bool = false
+    ) {
         self.id = id
         self.day = Calendar.current.startOfDay(for: day)
-        self.startDate = startDate
-        self.endDate = max(endDate, startDate.addingTimeInterval(30 * 60))
+        self.isAllDay = isAllDay
+        if isAllDay {
+            let calendar = Calendar.current
+            let start = calendar.startOfDay(for: startDate)
+            let end = calendar.startOfDay(for: endDate)
+            self.startDate = start
+            self.endDate = max(end, start)
+        } else {
+            self.startDate = startDate
+            self.endDate = max(endDate, startDate.addingTimeInterval(30 * 60))
+        }
     }
 
     /// Default Google Calendar–style duration.
@@ -56,12 +73,17 @@ struct EventDraft: Identifiable, Hashable {
         return dayStart.addingTimeInterval(clamped * 60)
     }
 
-    func updating(startDate: Date? = nil, endDate: Date? = nil) -> EventDraft {
+    func updating(
+        startDate: Date? = nil,
+        endDate: Date? = nil,
+        isAllDay: Bool? = nil
+    ) -> EventDraft {
         EventDraft(
             id: id,
             day: day,
             startDate: startDate ?? self.startDate,
-            endDate: endDate ?? self.endDate
+            endDate: endDate ?? self.endDate,
+            isAllDay: isAllDay ?? self.isAllDay
         )
     }
 

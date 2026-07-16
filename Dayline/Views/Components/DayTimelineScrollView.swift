@@ -74,9 +74,8 @@ struct DayTimelineScrollView: UIViewRepresentable {
         scrollView.addGestureRecognizer(tap)
         context.coordinator.tap = tap
 
-        DispatchQueue.main.async {
-            context.coordinator.scrollState.restore(to: scrollView)
-        }
+        // Restore on first layout (not next run-loop) so month-tap day pages don't flash at y=0.
+        scrollView.initialContentOffsetY = scrollState.offset
         return scrollView
     }
 
@@ -95,10 +94,8 @@ struct DayTimelineScrollView: UIViewRepresentable {
         )
 
         if previousDay != coordinator.hostedDay, !coordinator.isTracking, !coordinator.isCreating {
-            DispatchQueue.main.async {
-                guard !coordinator.isTracking, !coordinator.isCreating else { return }
-                coordinator.scrollState.restore(to: scrollView)
-            }
+            scrollView.initialContentOffsetY = scrollState.offset
+            scrollView.setNeedsLayout()
         }
     }
 

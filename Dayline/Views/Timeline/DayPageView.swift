@@ -12,6 +12,7 @@ struct DayPageView: View {
         Binding(
             get: {
                 guard let draft = draftSession.draft,
+                      !draft.isAllDay,
                       Calendar.current.isDate(draft.day, inSameDayAs: day) else { return nil }
                 return draft
             },

@@ -93,6 +93,11 @@ final class CalendarStore: ObservableObject {
     func selectDay(_ date: Date) {
         let start = Calendar.current.startOfDay(for: date)
         guard start != selectedDay else { return }
+        // Load the tapped day synchronously so the day page never mounts empty
+        // and then jumps when EventKit results arrive (all-day strip / events).
+        if hasCalendarAccess {
+            loadDayNow(start)
+        }
         selectedDay = start
         Task { await ensureEvents(around: start) }
     }
@@ -214,6 +219,7 @@ final class CalendarStore: ObservableObject {
         title: String,
         startDate: Date,
         endDate: Date,
+        isAllDay: Bool = false,
         calendarIdentifier: String?,
         location: String?,
         notes: String?
@@ -226,8 +232,19 @@ final class CalendarStore: ObservableObject {
         ekEvent.title = title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
             ? "New Event"
             : title.trimmingCharacters(in: .whitespacesAndNewlines)
-        ekEvent.startDate = startDate
-        ekEvent.endDate = max(endDate, startDate.addingTimeInterval(15 * 60))
+        ekEvent.isAllDay = isAllDay
+        if isAllDay {
+            let calendar = Calendar.current
+            let start = calendar.startOfDay(for: startDate)
+            let inclusiveEnd = max(calendar.startOfDay(for: endDate), start)
+            // EventKit all-day end dates are exclusive (midnight of the day after).
+            ekEvent.startDate = start
+            ekEvent.endDate = calendar.date(byAdding: .day, value: 1, to: inclusiveEnd)
+                ?? inclusiveEnd.addingTimeInterval(24 * 60 * 60)
+        } else {
+            ekEvent.startDate = startDate
+            ekEvent.endDate = max(endDate, startDate.addingTimeInterval(15 * 60))
+        }
         ekEvent.location = location
         ekEvent.notes = notes
 
@@ -303,6 +320,11 @@ final class CalendarStore: ObservableObject {
     }
 
     private func loadDay(_ day: Date) async {
+        loadDayNow(day)
+    }
+
+    /// Synchronous EventKit fetch so UI can warm a day before swapping pages.
+    private func loadDayNow(_ day: Date) {
         let calendar = Calendar.current
         let start = calendar.startOfDay(for: day)
         guard let end = calendar.date(byAdding: .day, value: 1, to: start) else { return }
@@ -316,7 +338,11 @@ final class CalendarStore: ObservableObject {
                 return lhs.startDate < rhs.startDate
             }
 
-        eventsByDay[start] = ekEvents.map(CalendarEvent.init(ekEvent:))
+        let mapped = ekEvents.map(CalendarEvent.init(ekEvent:))
+        // Avoid publishing identical data — prevents a needless day-page re-layout.
+        if eventsByDay[start] != mapped {
+            eventsByDay[start] = mapped
+        }
     }
 
     private func observeStoreChanges() {
