@@ -7,39 +7,74 @@ struct EventDetailSheet: View {
     @EnvironmentObject private var googleCalendar: GoogleCalendarService
     @Environment(\.dismiss) private var dismiss
 
+    @State private var title: String
+    @State private var location: String
+    @State private var notes: String
+    @State private var calendarID: String
+    @State private var startDate: Date
+    @State private var endDate: Date
+    @State private var isAllDay: Bool
     @State private var myStatus: RSVPStatus
+    @State private var daylineColor: DaylineEventColor?
+    @State private var alerts: [EventAlert]
     @State private var isUpdatingRSVP = false
+    @State private var isSaving = false
     @State private var rsvpMessage: String?
+    @State private var errorMessage: String?
+    @State private var savedTimedStart: Date?
+    @State private var savedTimedEnd: Date?
 
     init(event: CalendarEvent) {
         self.event = event
+        let editableTitle = event.title == "(No title)" ? "" : event.title
+        _title = State(initialValue: editableTitle)
+        _location = State(initialValue: event.location ?? "")
+        _notes = State(initialValue: event.notes ?? "")
+        _calendarID = State(initialValue: event.calendarIdentifier)
+        _startDate = State(initialValue: event.startDate)
+        _endDate = State(initialValue: Self.editorEndDate(for: event))
+        _isAllDay = State(initialValue: event.isAllDay)
         _myStatus = State(initialValue: event.myStatus)
+        _daylineColor = State(initialValue: event.daylineColor)
+        _alerts = State(initialValue: event.alerts)
+    }
+
+    private var canEdit: Bool {
+        calendarStore.canUpdateEvent(event)
     }
 
     var body: some View {
         NavigationStack {
-            List {
-                Section {
-                    LabeledContent("Day") {
-                        Text(dayLabel)
-                            .multilineTextAlignment(.trailing)
-                    }
+            Form {
+                if canEdit {
+                    editDetailsSection
+                    calendarSection
+                } else {
+                    readOnlyDetailsSection
+                }
 
-                    LabeledContent("Time") {
-                        Text(timeLabel)
-                            .multilineTextAlignment(.trailing)
-                    }
+                Section("Color") {
+                    EventColorPicker(
+                        selection: $daylineColor,
+                        calendarColor: selectedCalendarColor
+                    )
+                    .listRowInsets(EdgeInsets(top: 10, leading: 16, bottom: 10, trailing: 16))
+                }
 
-                    LabeledContent("Calendar") {
-                        HStack(spacing: 8) {
-                            Circle()
-                                .fill(event.calendarColor)
-                                .frame(width: 8, height: 8)
-                            Text(event.calendarTitle)
-                        }
-                    }
+                EventAlertPicker(
+                    alerts: $alerts,
+                    isAllDay: isAllDay,
+                    isEditable: canEdit
+                )
 
-                    if let location = event.location, !location.isEmpty {
+                if canEdit {
+                    Section {
+                        TextField("Location", text: $location)
+                        TextField("Notes", text: $notes, axis: .vertical)
+                            .lineLimit(3...6)
+                    }
+                } else if let location = event.location, !location.isEmpty {
+                    Section {
                         LabeledContent("Location") {
                             Text(location)
                                 .multilineTextAlignment(.trailing)
@@ -48,49 +83,7 @@ struct EventDetailSheet: View {
                 }
 
                 if event.canRSVP {
-                    Section {
-                        RSVPPicker(current: myStatus, isBusy: isUpdatingRSVP) { status in
-                            Task { await respond(status) }
-                        }
-
-                        if !GoogleAuthConfig.isConfigured {
-                            Text("Add a Google OAuth iOS client ID in GoogleAuthConfig.swift to enable RSVP sync.")
-                                .font(.footnote)
-                                .foregroundStyle(.secondary)
-                        } else if !googleCalendar.isSignedIn {
-                            Button("Sign in with Google to RSVP") {
-                                Task {
-                                    do {
-                                        try await googleCalendar.addAccount()
-                                    } catch {
-                                        rsvpMessage = error.localizedDescription
-                                    }
-                                }
-                            }
-                        } else if let owner = event.googleAccountEmail,
-                                  !googleCalendar.accounts.contains(where: {
-                                      $0.email.lowercased() == owner.lowercased()
-                                  }) {
-                            Text("This invite belongs to \(owner). Add that Google account to RSVP.")
-                                .font(.footnote)
-                                .foregroundStyle(.secondary)
-                            Button("Add Google account…") {
-                                Task {
-                                    do {
-                                        try await googleCalendar.addAccount()
-                                    } catch {
-                                        rsvpMessage = error.localizedDescription
-                                    }
-                                }
-                            }
-                        }
-
-                        if let rsvpMessage {
-                            Text(rsvpMessage)
-                                .font(.footnote)
-                                .foregroundStyle(.secondary)
-                        }
-                    }
+                    rsvpSection
                 }
 
                 if !event.attendees.isEmpty {
@@ -101,20 +94,217 @@ struct EventDetailSheet: View {
                     }
                 }
 
-                if let notes = event.notes, !notes.isEmpty {
+                if !canEdit, let notes = event.notes, !notes.isEmpty {
                     Section("Notes") {
                         Text(notes)
                     }
                 }
+
+                if let errorMessage {
+                    Section {
+                        Text(errorMessage)
+                            .foregroundStyle(.red)
+                            .font(.footnote)
+                    }
+                }
             }
-            .navigationTitle(event.title)
+            .navigationTitle(canEdit ? "Edit Event" : event.title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Done") { dismiss() }
+                if canEdit {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button("Cancel") { dismiss() }
+                    }
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button("Save") {
+                            Task { await save() }
+                        }
+                        .fontWeight(.semibold)
+                        .disabled(isSaving || !isDirty)
+                    }
+                } else {
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button("Done") { dismiss() }
+                    }
+                }
+            }
+            .onChange(of: daylineColor) { _, newValue in
+                calendarStore.updateDaylineColor(for: event, color: newValue)
+            }
+            .onChange(of: startDate) { _, newStart in
+                if endDate < newStart {
+                    endDate = isAllDay
+                        ? Calendar.current.startOfDay(for: newStart)
+                        : newStart.addingTimeInterval(30 * 60)
                 }
             }
         }
+    }
+
+    @ViewBuilder
+    private var editDetailsSection: some View {
+        Section {
+            TextField("Add title", text: $title)
+                .textInputAutocapitalization(.sentences)
+
+            Toggle("All-day", isOn: allDayBinding)
+
+            DatePicker(
+                "Starts",
+                selection: $startDate,
+                displayedComponents: datePickerComponents
+            )
+            DatePicker(
+                "Ends",
+                selection: $endDate,
+                in: startDate...,
+                displayedComponents: datePickerComponents
+            )
+        }
+    }
+
+    @ViewBuilder
+    private var calendarSection: some View {
+        if event.canChangeCalendar, !calendarStore.writableCalendars.isEmpty {
+            Section("Calendar") {
+                Picker("Calendar", selection: $calendarID) {
+                    // Keep the current calendar visible even if it became read-only.
+                    if !calendarStore.writableCalendars.contains(where: { $0.id == calendarID }) {
+                        HStack {
+                            Circle()
+                                .fill(event.calendarColor)
+                                .frame(width: 8, height: 8)
+                            Text(event.calendarTitle)
+                        }
+                        .tag(calendarID)
+                    }
+                    ForEach(calendarStore.writableCalendars) { calendar in
+                        HStack {
+                            Circle()
+                                .fill(calendar.color)
+                                .frame(width: 8, height: 8)
+                            Text("\(calendar.title) · \(calendar.sourceName)")
+                        }
+                        .tag(calendar.id)
+                    }
+                }
+                .labelsHidden()
+            }
+        } else {
+            Section("Calendar") {
+                HStack(spacing: 8) {
+                    Circle()
+                        .fill(daylineColor?.color ?? event.calendarColor)
+                        .frame(width: 8, height: 8)
+                    Text(event.calendarTitle)
+                }
+            }
+        }
+    }
+
+    private var readOnlyDetailsSection: some View {
+        Section {
+            LabeledContent("Day") {
+                Text(dayLabel)
+                    .multilineTextAlignment(.trailing)
+            }
+
+            LabeledContent("Time") {
+                Text(timeLabel)
+                    .multilineTextAlignment(.trailing)
+            }
+
+            LabeledContent("Calendar") {
+                HStack(spacing: 8) {
+                    Circle()
+                        .fill(daylineColor?.color ?? event.calendarColor)
+                        .frame(width: 8, height: 8)
+                    Text(event.calendarTitle)
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var rsvpSection: some View {
+        Section {
+            RSVPPicker(current: myStatus, isBusy: isUpdatingRSVP) { status in
+                Task { await respond(status) }
+            }
+
+            if !GoogleAuthConfig.isConfigured {
+                Text("Add a Google OAuth iOS client ID in GoogleAuthConfig.swift to enable RSVP sync.")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            } else if !googleCalendar.isSignedIn {
+                Button("Sign in with Google to RSVP") {
+                    Task {
+                        do {
+                            try await googleCalendar.addAccount()
+                        } catch {
+                            rsvpMessage = error.localizedDescription
+                        }
+                    }
+                }
+            } else if let owner = event.googleAccountEmail,
+                      !googleCalendar.accounts.contains(where: {
+                          $0.email.lowercased() == owner.lowercased()
+                      }) {
+                Text("This invite belongs to \(owner). Add that Google account to RSVP.")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                Button("Add Google account…") {
+                    Task {
+                        do {
+                            try await googleCalendar.addAccount()
+                        } catch {
+                            rsvpMessage = error.localizedDescription
+                        }
+                    }
+                }
+            }
+
+            if let rsvpMessage {
+                Text(rsvpMessage)
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
+        }
+    }
+
+    private var datePickerComponents: DatePickerComponents {
+        isAllDay ? [.date] : [.date, .hourAndMinute]
+    }
+
+    private var allDayBinding: Binding<Bool> {
+        Binding(
+            get: { isAllDay },
+            set: { setAllDay($0) }
+        )
+    }
+
+    private var selectedCalendarColor: Color {
+        if let match = calendarStore.writableCalendars.first(where: { $0.id == calendarID }) {
+            return match.color
+        }
+        return event.calendarColor
+    }
+
+    private var isDirty: Bool {
+        let trimmedTitle = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        let originalTitle = event.title == "(No title)" ? "" : event.title
+        let originalEnd = Self.editorEndDate(for: event)
+        let originalLocation = event.location ?? ""
+        let originalNotes = event.notes ?? ""
+
+        return trimmedTitle != originalTitle
+            || isAllDay != event.isAllDay
+            || !Self.isSameMoment(startDate, event.startDate, allDay: isAllDay)
+            || !Self.isSameMoment(endDate, originalEnd, allDay: isAllDay)
+            || (event.canChangeCalendar && calendarID != event.calendarIdentifier)
+            || location != originalLocation
+            || notes != originalNotes
+            || alerts != event.alerts
     }
 
     private var sortedGuests: [EventAttendee] {
@@ -138,6 +328,70 @@ struct EventDetailSheet: View {
             isCurrentUser: true,
             isOrganizer: attendee.isOrganizer
         )
+    }
+
+    private func setAllDay(_ allDay: Bool) {
+        let calendar = Calendar.current
+        if allDay {
+            if !isAllDay {
+                savedTimedStart = startDate
+                savedTimedEnd = endDate
+            }
+            let start = calendar.startOfDay(for: startDate)
+            let end = max(calendar.startOfDay(for: endDate), start)
+            startDate = start
+            endDate = end
+            isAllDay = true
+            alerts = EventAlert.defaults(isAllDay: true)
+            return
+        }
+
+        let startDay = calendar.startOfDay(for: startDate)
+        let endDay = calendar.startOfDay(for: endDate)
+        let restoredStart: Date
+        let restoredEnd: Date
+
+        if let savedTimedStart, let savedTimedEnd {
+            let startTime = calendar.dateComponents([.hour, .minute, .second], from: savedTimedStart)
+            let endTime = calendar.dateComponents([.hour, .minute, .second], from: savedTimedEnd)
+            restoredStart = calendar.date(byAdding: startTime, to: startDay)
+                ?? startDay.addingTimeInterval(9 * 3600)
+            let candidateEnd = calendar.date(byAdding: endTime, to: endDay)
+                ?? restoredStart.addingTimeInterval(30 * 60)
+            restoredEnd = max(candidateEnd, restoredStart.addingTimeInterval(30 * 60))
+        } else {
+            restoredStart = EventDraft.defaultStart(for: startDay)
+            restoredEnd = restoredStart.addingTimeInterval(30 * 60)
+        }
+
+        startDate = restoredStart
+        endDate = restoredEnd
+        isAllDay = false
+        alerts = EventAlert.defaults(isAllDay: false)
+    }
+
+    private func save() async {
+        isSaving = true
+        errorMessage = nil
+        defer { isSaving = false }
+
+        do {
+            _ = try calendarStore.updateEvent(
+                eventIdentifier: event.eventIdentifier,
+                title: title,
+                startDate: startDate,
+                endDate: endDate,
+                isAllDay: isAllDay,
+                calendarIdentifier: event.canChangeCalendar ? calendarID : event.calendarIdentifier,
+                location: location.isEmpty ? nil : location,
+                notes: notes.isEmpty ? nil : notes,
+                daylineColor: daylineColor,
+                alerts: alerts
+            )
+            dismiss()
+        } catch {
+            errorMessage = error.localizedDescription
+        }
     }
 
     private func respond(_ status: RSVPStatus) async {
@@ -187,5 +441,23 @@ struct EventDetailSheet: View {
         let start = event.startDate.formatted(.dateTime.hour().minute())
         let end = event.endDate.formatted(.dateTime.hour().minute())
         return "\(start) – \(end)"
+    }
+
+    /// EventKit all-day ends are exclusive; the editor uses inclusive calendar days.
+    private static func editorEndDate(for event: CalendarEvent) -> Date {
+        guard event.isAllDay else { return event.endDate }
+        let calendar = Calendar.current
+        let start = CalendarEvent.civilDay(from: event.startDate, calendar: calendar)
+        let exclusiveEnd = CalendarEvent.civilDay(from: event.endDate, calendar: calendar)
+        let inclusive = calendar.date(byAdding: .day, value: -1, to: exclusiveEnd) ?? start
+        return max(inclusive, start)
+    }
+
+    private static func isSameMoment(_ lhs: Date, _ rhs: Date, allDay: Bool) -> Bool {
+        let calendar = Calendar.current
+        if allDay {
+            return calendar.isDate(lhs, inSameDayAs: rhs)
+        }
+        return abs(lhs.timeIntervalSince(rhs)) < 1
     }
 }

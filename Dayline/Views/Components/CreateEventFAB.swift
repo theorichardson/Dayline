@@ -26,7 +26,7 @@ struct CreateEventFAB: View {
         .buttonStyle(.plain)
         .frame(width: side, height: side)
         .contentShape(Circle())
-        .glassEffect(.regular.interactive(), in: Circle())
+        .glassEffect(.regular.tint(.accentColor).interactive(), in: Circle())
         .accessibilityLabel("New Event")
     }
 
@@ -39,7 +39,7 @@ struct CreateEventFAB: View {
         .buttonStyle(.plain)
         .frame(width: side, height: side)
         .contentShape(Circle())
-        .background(.thinMaterial, in: Circle())
+        .background(Color.accentColor.opacity(0.18), in: Circle())
         .accessibilityLabel("New Event")
     }
 
@@ -47,6 +47,7 @@ struct CreateEventFAB: View {
         Image(systemName: "plus")
             .imageScale(.large)
             .font(.system(size: 17, weight: .semibold))
-            .foregroundStyle(Color.primary)
+            // `.foreground` keeps the glyph solid; glass otherwise frosts Images into invisibility.
+            .foregroundStyle(.foreground)
     }
 }

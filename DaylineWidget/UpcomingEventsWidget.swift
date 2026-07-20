@@ -3,20 +3,24 @@ import WidgetKit
 
 struct UpcomingEntry: TimelineEntry {
     let date: Date
+    /// Day shown in the header and used for event filtering (today until 8pm, then tomorrow).
+    let displayDay: Date
     let events: [WidgetEvent]
     let hasAccess: Bool
 }
 
 struct UpcomingProvider: TimelineProvider {
     func placeholder(in context: Context) -> UpcomingEntry {
-        UpcomingEntry(
-            date: Date(),
+        let now = Date()
+        return UpcomingEntry(
+            date: now,
+            displayDay: WidgetCalendarLoader.displayDay(for: now),
             events: [
                 WidgetEvent(
                     id: "1",
                     title: "Team sync",
-                    startDate: Date().addingTimeInterval(3600),
-                    endDate: Date().addingTimeInterval(5400),
+                    startDate: now.addingTimeInterval(3600),
+                    endDate: now.addingTimeInterval(5400),
                     isAllDay: false,
                     calendarColor: Color(red: 0.17, green: 0.42, blue: 0.91),
                     participationStyle: .confirmed
@@ -24,8 +28,8 @@ struct UpcomingProvider: TimelineProvider {
                 WidgetEvent(
                     id: "2",
                     title: "Lunch",
-                    startDate: Date().addingTimeInterval(7200),
-                    endDate: Date().addingTimeInterval(9000),
+                    startDate: now.addingTimeInterval(7200),
+                    endDate: now.addingTimeInterval(9000),
                     isAllDay: false,
                     calendarColor: Color(red: 0.20, green: 0.62, blue: 0.40),
                     participationStyle: .pending
@@ -41,20 +45,30 @@ struct UpcomingProvider: TimelineProvider {
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<UpcomingEntry>) -> Void) {
         let now = Date()
-        let entry = makeEntry(at: now)
+        // Precompute entries through the 8pm flip / midnight so the widget can
+        // advance even if WidgetKit delays the next `.after` reload overnight.
+        var entries = [makeEntry(at: now)]
+        let maxEntries = 40
+        for date in WidgetCalendarLoader.timelineTransitionDates(from: now) {
+            guard entries.count < maxEntries else { break }
+            entries.append(makeEntry(at: date))
+        }
+
         #if DEBUG
         // Keep Home Screen widgets fresh while iterating in Xcode.
         let refresh = now.addingTimeInterval(60)
         #else
-        let refresh = WidgetCalendarLoader.nextRefreshDate(after: now, events: entry.events)
+        let lastDate = entries.last?.date ?? now
+        let refresh = WidgetCalendarLoader.nextReloadDate(afterLastEntryDate: lastDate)
         #endif
-        completion(Timeline(entries: [entry], policy: .after(refresh)))
+        completion(Timeline(entries: entries, policy: .after(refresh)))
     }
 
     private func makeEntry(at date: Date) -> UpcomingEntry {
         let hasAccess = WidgetCalendarLoader.hasAccess
+        let displayDay = WidgetCalendarLoader.displayDay(for: date)
         let events = hasAccess ? WidgetCalendarLoader.nextEvents(limit: 2, from: date) : []
-        return UpcomingEntry(date: date, events: events, hasAccess: hasAccess)
+        return UpcomingEntry(date: date, displayDay: displayDay, events: events, hasAccess: hasAccess)
     }
 }
 
@@ -69,7 +83,7 @@ struct DaylineUpcomingWidget: Widget {
                 }
         }
         .configurationDisplayName("Up Next")
-        .description("Today’s date and your next two events.")
+        .description("Your next two events for today — flips to tomorrow after 8 PM.")
         .supportedFamilies([.systemSmall])
     }
 }
@@ -123,12 +137,12 @@ struct UpcomingWidgetView: View {
     }
 
     private var weekdayTitle: String {
-        entry.date.formatted(.dateTime.weekday(.wide))
+        entry.displayDay.formatted(.dateTime.weekday(.wide))
     }
 
     private var monthDayTitle: String {
-        let month = entry.date.formatted(.dateTime.month(.wide))
-        let day = Calendar.current.component(.day, from: entry.date)
+        let month = entry.displayDay.formatted(.dateTime.month(.wide))
+        let day = Calendar.current.component(.day, from: entry.displayDay)
         return "\(month) \(day)\(ordinalSuffix(day))"
     }
 
@@ -199,7 +213,7 @@ struct UpcomingWidgetView: View {
 
         let time = event.startDate.formatted(date: .omitted, time: .shortened)
         let calendar = Calendar.current
-        if !calendar.isDate(event.startDate, inSameDayAs: entry.date) {
+        if !calendar.isDate(event.startDate, inSameDayAs: entry.displayDay) {
             let day = event.startDate.formatted(.dateTime.weekday(.abbreviated))
             return "\(day) \(time)"
         }
@@ -212,6 +226,7 @@ struct UpcomingWidgetView: View {
 } timeline: {
     UpcomingEntry(
         date: .now,
+        displayDay: WidgetCalendarLoader.displayDay(for: .now),
         events: [
             WidgetEvent(
                 id: "1",

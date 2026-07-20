@@ -18,14 +18,31 @@ struct CalendarEvent: Identifiable, Hashable {
     let calendarTitle: String
     let calendarIdentifier: String
     let calendarColor: Color
+    /// Dayline-only color override; `nil` means use `calendarColor`.
+    let daylineColor: DaylineEventColor?
     let location: String?
     let notes: String?
+    /// EventKit alarms (relative offsets); delivered by the system like Apple Calendar.
+    let alerts: [EventAlert]
     let attendees: [EventAttendee]
     let myStatus: RSVPStatus
     let canRSVP: Bool
     let allowsModifications: Bool
 
-    init(ekEvent: EKEvent) {
+    /// Color used for timeline blocks, month dots, and detail chrome.
+    var displayColor: Color {
+        daylineColor?.color ?? calendarColor
+    }
+
+    /// Invitations and events organized by someone else stay on the calendar that received them.
+    var canChangeCalendar: Bool {
+        guard let organizer = attendees.first(where: \.isOrganizer) else {
+            return true
+        }
+        return organizer.isCurrentUser
+    }
+
+    init(ekEvent: EKEvent, daylineColor: DaylineEventColor? = nil) {
         let identifier = ekEvent.eventIdentifier ?? UUID().uuidString
         id = identifier
         eventIdentifier = identifier
@@ -34,14 +51,21 @@ struct CalendarEvent: Identifiable, Hashable {
         googleEventId = nil
         googleAccountEmail = nil
         title = ekEvent.title?.isEmpty == false ? ekEvent.title! : "(No title)"
-        startDate = ekEvent.startDate
-        endDate = ekEvent.endDate
-        isAllDay = ekEvent.isAllDay
+        let normalized = Self.normalizedAllDayDates(
+            start: ekEvent.startDate,
+            end: ekEvent.endDate,
+            isAllDay: ekEvent.isAllDay
+        )
+        startDate = normalized.start
+        endDate = normalized.end
+        isAllDay = normalized.isAllDay
         calendarTitle = ekEvent.calendar.title
         calendarIdentifier = ekEvent.calendar.calendarIdentifier
         calendarColor = Color(cgColor: ekEvent.calendar.cgColor)
+        self.daylineColor = daylineColor
         location = ekEvent.location
         notes = ekEvent.notes
+        alerts = EventAlert.from(ekAlarms: ekEvent.alarms, eventStart: startDate)
         allowsModifications = ekEvent.calendar.allowsContentModifications
 
         let organizerEmail = Self.email(from: ekEvent.organizer)
@@ -97,8 +121,49 @@ struct CalendarEvent: Identifiable, Hashable {
         canRSVP = amInvited && !organizerIsCurrentUser
     }
 
+    func withDaylineColor(_ color: DaylineEventColor?) -> CalendarEvent {
+        CalendarEvent(
+            id: id,
+            eventIdentifier: eventIdentifier,
+            externalIdentifier: externalIdentifier,
+            googleCalendarId: googleCalendarId,
+            googleEventId: googleEventId,
+            googleAccountEmail: googleAccountEmail,
+            title: title,
+            startDate: startDate,
+            endDate: endDate,
+            isAllDay: isAllDay,
+            calendarTitle: calendarTitle,
+            calendarIdentifier: calendarIdentifier,
+            calendarColor: calendarColor,
+            daylineColor: color,
+            location: location,
+            notes: notes,
+            alerts: alerts,
+            attendees: attendees,
+            myStatus: myStatus,
+            canRSVP: canRSVP,
+            allowsModifications: allowsModifications
+        )
+    }
+
     var durationMinutes: Double {
         max(endDate.timeIntervalSince(startDate) / 60.0, 15)
+    }
+
+    /// Whether this event belongs on `day` (all-day ends are exclusive).
+    func occurs(on day: Date, calendar: Calendar = .current) -> Bool {
+        let dayStart = calendar.startOfDay(for: day)
+        guard let dayEnd = calendar.date(byAdding: .day, value: 1, to: dayStart) else {
+            return false
+        }
+
+        if isAllDay {
+            // Half-open [start, end): exclusive end midnight must not appear on that day.
+            return startDate < dayEnd && endDate > dayStart
+        }
+
+        return startDate < dayEnd && endDate > dayStart
     }
 
     /// Banner/all-day strip vs timed grid for a given day.
@@ -118,8 +183,76 @@ struct CalendarEvent: Identifiable, Hashable {
         let visibleDuration = visibleEnd.timeIntervalSince(visibleStart)
         let dayDuration = dayEnd.timeIntervalSince(dayStart)
 
-        // Covers essentially the whole day — would otherwise paint the entire timeline.
-        return visibleDuration >= dayDuration - 60
+        // Single-day (or overnight stub) that covers essentially the whole day.
+        if visibleDuration >= dayDuration - 60 { return true }
+
+        // Multi-day timed events: middle days hit the full-day check above, but the
+        // first/last days only cover part of the grid and would paint huge blocks.
+        // Long multi-day spans belong in the all-day strip; short overnights stay timed.
+        if spansMultipleCalendarDays(calendar: calendar),
+           endDate.timeIntervalSince(startDate) >= 12 * 3600 {
+            return true
+        }
+
+        return false
+    }
+
+    /// True when the event crosses a local midnight (multi-day / overnight span).
+    func spansMultipleCalendarDays(calendar: Calendar = .current) -> Bool {
+        let startDay = calendar.startOfDay(for: startDate)
+        // Exclusive ends at midnight belong to the previous civil day.
+        let lastInstant = endDate > startDate ? endDate.addingTimeInterval(-1) : startDate
+        let endDay = calendar.startOfDay(for: lastInstant)
+        return startDay < endDay
+    }
+
+    /// EventKit/Google all-day dates are civil days with an exclusive end.
+    /// Normalize to local start-of-day so day membership and the timeline stay correct.
+    static func normalizedAllDayDates(
+        start: Date,
+        end: Date,
+        isAllDay: Bool,
+        calendar: Calendar = .current
+    ) -> (start: Date, end: Date, isAllDay: Bool) {
+        let startDay = civilDay(from: start, calendar: calendar)
+        let endDay = civilDay(from: end, calendar: calendar)
+        let alignedToMidnight =
+            abs(start.timeIntervalSince(startDay)) < 60
+            && abs(end.timeIntervalSince(endDay)) < 60
+            && endDay > startDay
+
+        // Midnight→midnight spans (even without the flag) belong in the all-day strip,
+        // not painted as a full-height timed block.
+        guard isAllDay || alignedToMidnight else {
+            return (start, end, false)
+        }
+
+        var normalizedEnd = endDay
+        if normalizedEnd <= startDay {
+            normalizedEnd = calendar.date(byAdding: .day, value: 1, to: startDay)
+                ?? startDay.addingTimeInterval(24 * 60 * 60)
+        }
+        return (startDay, normalizedEnd, true)
+    }
+
+    /// Calendar day represented by an all-day instant (local midnight or midnight UTC).
+    static func civilDay(from date: Date, calendar: Calendar = .current) -> Date {
+        let local = calendar.startOfDay(for: date)
+        if abs(date.timeIntervalSince(local)) < 60 {
+            return local
+        }
+
+        var gmt = Calendar(identifier: .gregorian)
+        gmt.timeZone = TimeZone(secondsFromGMT: 0)!
+        let gmtMidnight = gmt.startOfDay(for: date)
+        if abs(date.timeIntervalSince(gmtMidnight)) < 60 {
+            let parts = gmt.dateComponents([.year, .month, .day], from: date)
+            if let civil = calendar.date(from: parts) {
+                return calendar.startOfDay(for: civil)
+            }
+        }
+
+        return local
     }
 
     /// How this event should render on the timeline based on your RSVP.

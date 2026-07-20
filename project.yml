@@ -54,7 +54,12 @@ targets:
           - UIInterfaceOrientationPortrait
         NSCalendarsFullAccessUsageDescription: Dayline needs access to your calendars to show your schedule, including Google Calendar events synced on this iPhone.
         NSCalendarsUsageDescription: Dayline needs access to your calendars to show your schedule, including Google Calendar events synced on this iPhone.
+        NSRemindersFullAccessUsageDescription: Dayline needs access to Reminders to show incomplete to-dos due on each day and mark them complete.
+        NSRemindersUsageDescription: Dayline needs access to Reminders to show incomplete to-dos due on each day and mark them complete.
         ITSAppUsesNonExemptEncryption: false
+        LSApplicationQueriesSchemes:
+          - x-apple-reminderkit
+          - reminders
         CFBundleURLTypes:
           - CFBundleURLName: GoogleSignIn
             CFBundleURLSchemes:

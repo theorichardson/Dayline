@@ -3,7 +3,14 @@ import SwiftUI
 
 extension CalendarEvent {
     /// Builds a Dayline event from a Google Calendar API resource.
-    init?(googleJSON: [String: Any], calendarId: String, calendarTitle: String, calendarColor: Color, userEmail: String?) {
+    init?(
+        googleJSON: [String: Any],
+        calendarId: String,
+        calendarTitle: String,
+        calendarColor: Color,
+        userEmail: String?,
+        daylineColor: DaylineEventColor? = nil
+    ) {
         guard let eventId = googleJSON["id"] as? String else { return nil }
         if let status = googleJSON["status"] as? String, status == "cancelled" { return nil }
 
@@ -81,14 +88,17 @@ extension CalendarEvent {
             let summary = googleJSON["summary"] as? String
             return (summary?.isEmpty == false) ? summary! : "(No title)"
         }()
-        startDate = start
-        endDate = end
-        isAllDay = allDay
+        let normalized = Self.normalizedAllDayDates(start: start, end: end, isAllDay: allDay)
+        startDate = normalized.start
+        endDate = normalized.end
+        isAllDay = normalized.isAllDay
         self.calendarTitle = calendarTitle
         calendarIdentifier = "gcal:\(calendarId)"
         self.calendarColor = calendarColor
+        self.daylineColor = daylineColor
         location = googleJSON["location"] as? String
         notes = googleJSON["description"] as? String
+        alerts = Self.parseGoogleReminders(googleJSON["reminders"] as? [String: Any])
         attendees = parsedAttendees
         self.myStatus = myStatus
         canRSVP = amInvited && !organizerIsSelf
@@ -97,7 +107,21 @@ extension CalendarEvent {
 
     /// Prefer Google’s fresher fields while keeping EventKit’s local identity when possible.
     static func merging(local: CalendarEvent, google: CalendarEvent) -> CalendarEvent {
-        CalendarEvent(
+        // If either copy is all-day, keep the event in the all-day strip. Prefer the
+        // all-day date range when only one side has the flag (avoids timed duplicates).
+        let allDay = local.isAllDay || google.isAllDay
+        let dateSource: CalendarEvent = {
+            if google.isAllDay { return google }
+            if local.isAllDay { return local }
+            return google
+        }()
+        let normalized = normalizedAllDayDates(
+            start: dateSource.startDate,
+            end: dateSource.endDate,
+            isAllDay: allDay
+        )
+
+        return CalendarEvent(
             id: local.id,
             eventIdentifier: local.eventIdentifier,
             externalIdentifier: google.externalIdentifier ?? local.externalIdentifier,
@@ -105,14 +129,17 @@ extension CalendarEvent {
             googleEventId: google.googleEventId ?? local.googleEventId,
             googleAccountEmail: google.googleAccountEmail ?? local.googleAccountEmail,
             title: google.title,
-            startDate: google.startDate,
-            endDate: google.endDate,
-            isAllDay: google.isAllDay,
+            startDate: normalized.start,
+            endDate: normalized.end,
+            isAllDay: normalized.isAllDay,
             calendarTitle: local.calendarTitle,
             calendarIdentifier: local.calendarIdentifier,
             calendarColor: local.calendarColor,
+            daylineColor: local.daylineColor ?? google.daylineColor,
             location: google.location ?? local.location,
             notes: google.notes ?? local.notes,
+            // EventKit alarms are authoritative when present; fall back to Google reminders.
+            alerts: local.alerts.isEmpty ? google.alerts : local.alerts,
             attendees: google.attendees.isEmpty ? local.attendees : google.attendees,
             myStatus: google.attendees.isEmpty ? local.myStatus : google.myStatus,
             canRSVP: google.canRSVP || local.canRSVP,
@@ -146,7 +173,7 @@ extension CalendarEvent {
         return trimmed
     }
 
-    fileprivate init(
+    init(
         id: String,
         eventIdentifier: String,
         externalIdentifier: String?,
@@ -160,8 +187,10 @@ extension CalendarEvent {
         calendarTitle: String,
         calendarIdentifier: String,
         calendarColor: Color,
+        daylineColor: DaylineEventColor?,
         location: String?,
         notes: String?,
+        alerts: [EventAlert],
         attendees: [EventAttendee],
         myStatus: RSVPStatus,
         canRSVP: Bool,
@@ -180,12 +209,31 @@ extension CalendarEvent {
         self.calendarTitle = calendarTitle
         self.calendarIdentifier = calendarIdentifier
         self.calendarColor = calendarColor
+        self.daylineColor = daylineColor
         self.location = location
         self.notes = notes
+        self.alerts = alerts
         self.attendees = attendees
         self.myStatus = myStatus
         self.canRSVP = canRSVP
         self.allowsModifications = allowsModifications
+    }
+
+    private static func parseGoogleReminders(_ reminders: [String: Any]?) -> [EventAlert] {
+        guard let reminders,
+              let overrides = reminders["overrides"] as? [[String: Any]] else {
+            return []
+        }
+        return overrides.compactMap { override -> EventAlert? in
+            let method = (override["method"] as? String)?.lowercased()
+            // Popup / notification reminders map to local alerts; skip email-only.
+            guard method == nil || method == "popup" || method == "notification" else {
+                return nil
+            }
+            guard let minutes = override["minutes"] as? Int else { return nil }
+            return EventAlert.from(googleMinutesBefore: minutes)
+        }
+        .uniquedByOffset()
     }
 
     private static func parseGoogleDate(_ info: [String: Any]) -> (Date, Bool)? {
@@ -196,11 +244,24 @@ extension CalendarEvent {
             }
             return nil
         }
+        // All-day `date` values are civil calendar days, not UTC instants.
         if let dateOnly = info["date"] as? String,
-           let date = googleDateOnlyFormatter.date(from: dateOnly) {
+           let date = Self.parseGoogleCivilDate(dateOnly) {
             return (date, true)
         }
         return nil
+    }
+
+    private static func parseGoogleCivilDate(_ dateOnly: String) -> Date? {
+        let parts = dateOnly.split(separator: "-").compactMap { Int($0) }
+        guard parts.count == 3 else { return nil }
+        let calendar = Calendar.current
+        var components = DateComponents()
+        components.year = parts[0]
+        components.month = parts[1]
+        components.day = parts[2]
+        guard let date = calendar.date(from: components) else { return nil }
+        return calendar.startOfDay(for: date)
     }
 }
 
@@ -213,14 +274,5 @@ private let googleDateTimeFormatter: ISO8601DateFormatter = {
 private let googleDateTimeFractionalFormatter: ISO8601DateFormatter = {
     let formatter = ISO8601DateFormatter()
     formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-    return formatter
-}()
-
-private let googleDateOnlyFormatter: DateFormatter = {
-    let formatter = DateFormatter()
-    formatter.calendar = Calendar(identifier: .gregorian)
-    formatter.locale = Locale(identifier: "en_US_POSIX")
-    formatter.timeZone = TimeZone(secondsFromGMT: 0)
-    formatter.dateFormat = "yyyy-MM-dd"
     return formatter
 }()

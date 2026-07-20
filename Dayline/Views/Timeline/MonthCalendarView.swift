@@ -48,7 +48,7 @@ struct MonthCalendarView: View {
                 guard result[key] == nil else { continue }
                 let colors = calendarStore.events(for: key)
                     .prefix(MonthGridMetrics.maxEventStripes)
-                    .map(\.calendarColor)
+                    .map(\.displayColor)
                 if !colors.isEmpty {
                     result[key] = Array(colors)
                 }
@@ -310,6 +310,7 @@ private struct MonthGridPage: View {
         let inDisplayedMonth = calendar.isDate(day, equalTo: month, toGranularity: .month)
         let isSelected = calendar.isDate(day, inSameDayAs: selectedDay)
         let isToday = calendar.isDateInToday(day)
+        let isWeekend = calendar.isDateInWeekend(day)
         let dayNumber = calendar.component(.day, from: day)
         let stripes = eventColorsByDay[dayStart] ?? []
 
@@ -322,6 +323,7 @@ private struct MonthGridPage: View {
                     .foregroundStyle(dayNumberColor(
                         isSelected: isSelected,
                         isToday: isToday,
+                        isWeekend: isWeekend,
                         inDisplayedMonth: inDisplayedMonth
                     ))
                     .frame(width: MonthGridMetrics.dayNumberSize, height: MonthGridMetrics.dayNumberSize)
@@ -349,10 +351,16 @@ private struct MonthGridPage: View {
         return "\(date), \(eventCount) \(eventCount == 1 ? "event" : "events")"
     }
 
-    private func dayNumberColor(isSelected: Bool, isToday: Bool, inDisplayedMonth: Bool) -> Color {
+    private func dayNumberColor(
+        isSelected: Bool,
+        isToday: Bool,
+        isWeekend: Bool,
+        inDisplayedMonth: Bool
+    ) -> Color {
         if isSelected { return .white }
         if !inDisplayedMonth { return .secondary.opacity(0.45) }
         if isToday { return .accentColor }
+        if isWeekend { return .secondary }
         return .primary
     }
 }

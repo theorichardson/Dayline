@@ -5,6 +5,7 @@ import SwiftUI
 struct DaylineApp: App {
     @Environment(\.scenePhase) private var scenePhase
     @StateObject private var calendarStore = CalendarStore()
+    @StateObject private var remindersStore = RemindersStore()
     @StateObject private var googleCalendar = GoogleCalendarService()
     @StateObject private var draftSession = DraftSession()
     /// Day swipes must stay snappy — never kick off Google sync mid-gesture.
@@ -14,6 +15,7 @@ struct DaylineApp: App {
         WindowGroup {
             RootView()
                 .environmentObject(calendarStore)
+                .environmentObject(remindersStore)
                 .environmentObject(googleCalendar)
                 .environmentObject(draftSession)
                 .onOpenURL { url in
@@ -22,8 +24,17 @@ struct DaylineApp: App {
                 .onAppear {
                     calendarStore.reloadHomeScreenWidgets()
                     startGoogleLiveSyncIfNeeded()
+                    Task {
+                        await remindersStore.requestAccessIfNeeded()
+                        await remindersStore.ensureReminders(around: calendarStore.selectedDay)
+                    }
                 }
-                .onChange(of: calendarStore.selectedDay) { _, _ in
+                .onChange(of: calendarStore.hasCalendarAccess) { _, hasAccess in
+                    guard hasAccess else { return }
+                    Task { await remindersStore.requestAccessIfNeeded() }
+                }
+                .onChange(of: calendarStore.selectedDay) { _, day in
+                    Task { await remindersStore.ensureReminders(around: day) }
                     // EventKit already fills the new day synchronously. Debounce Google
                     // so rapid swipes / month taps don't stack multi-account network work.
                     googleDayRefreshTask?.cancel()
@@ -58,6 +69,7 @@ struct DaylineApp: App {
                 calendarStore.reloadHomeScreenWidgets()
                 Task {
                     await calendarStore.reloadVisibleDays()
+                    await remindersStore.ensureReminders(around: calendarStore.selectedDay)
                     // Only fetch Google when already signed in — never trigger auth UI here.
                     if googleCalendar.isSignedIn {
                         await refreshGoogleOverlay()

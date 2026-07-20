@@ -60,11 +60,11 @@ final class CalendarStore: ObservableObject {
     }
 
     func allDayEvents(for day: Date) -> [CalendarEvent] {
-        events(for: day).filter { $0.appearsInAllDaySection(on: day) }
+        events(for: day).filter { $0.occurs(on: day) && $0.appearsInAllDaySection(on: day) }
     }
 
     func timedEvents(for day: Date) -> [CalendarEvent] {
-        events(for: day).filter { !$0.appearsInAllDaySection(on: day) }
+        events(for: day).filter { $0.occurs(on: day) && !$0.appearsInAllDaySection(on: day) }
     }
 
     func requestAccess() async {
@@ -227,13 +227,8 @@ final class CalendarStore: ObservableObject {
     }
 
     private static func mergeDay(local: [CalendarEvent], google: [CalendarEvent], day: Date) -> [CalendarEvent] {
-        let calendar = Calendar.current
-        let dayStart = calendar.startOfDay(for: day)
-        guard let dayEnd = calendar.date(byAdding: .day, value: 1, to: dayStart) else { return local }
-
-        let googleForDay = google.filter { event in
-            event.startDate < dayEnd && event.endDate > dayStart
-        }
+        let dayStart = Calendar.current.startOfDay(for: day)
+        let googleForDay = google.filter { $0.occurs(on: dayStart) }
 
         var usedGoogleIDs = Set<String>()
         var merged: [CalendarEvent] = local.map { localEvent in
@@ -302,7 +297,9 @@ final class CalendarStore: ObservableObject {
         isAllDay: Bool = false,
         calendarIdentifier: String?,
         location: String?,
-        notes: String?
+        notes: String?,
+        daylineColor: DaylineEventColor? = nil,
+        alerts: [EventAlert]? = nil
     ) throws -> CalendarEvent {
         guard hasCalendarAccess else {
             throw NSError(domain: "Dayline", code: 1, userInfo: [NSLocalizedDescriptionKey: "Calendar access is required."])
@@ -327,6 +324,7 @@ final class CalendarStore: ObservableObject {
         }
         ekEvent.location = location
         ekEvent.notes = notes
+        ekEvent.alarms = (alerts ?? EventAlert.defaults(isAllDay: isAllDay)).map { $0.makeEKAlarm() }
 
         if let calendarIdentifier,
            let calendar = eventStore.calendar(withIdentifier: calendarIdentifier),
@@ -337,10 +335,95 @@ final class CalendarStore: ObservableObject {
         }
 
         try eventStore.save(ekEvent, span: .thisEvent, commit: true)
-        let created = CalendarEvent(ekEvent: ekEvent)
+        let created = CalendarEvent(ekEvent: ekEvent, daylineColor: daylineColor)
+        if let daylineColor {
+            LocalEventColorStore.shared.setColor(
+                daylineColor,
+                eventIdentifier: created.eventIdentifier,
+                externalIdentifier: created.externalIdentifier
+            )
+        }
         reloadWidgets()
         Task { await reloadVisibleDays() }
         return created
+    }
+
+    func canUpdateEvent(_ event: CalendarEvent) -> Bool {
+        guard hasCalendarAccess,
+              let ekEvent = eventStore.event(withIdentifier: event.eventIdentifier) else {
+            return false
+        }
+        return ekEvent.calendar.allowsContentModifications
+    }
+
+    @discardableResult
+    func updateEvent(
+        eventIdentifier: String,
+        title: String,
+        startDate: Date,
+        endDate: Date,
+        isAllDay: Bool,
+        calendarIdentifier: String?,
+        location: String?,
+        notes: String?,
+        daylineColor: DaylineEventColor?,
+        alerts: [EventAlert]
+    ) throws -> CalendarEvent {
+        guard hasCalendarAccess else {
+            throw NSError(domain: "Dayline", code: 1, userInfo: [NSLocalizedDescriptionKey: "Calendar access is required."])
+        }
+        guard let ekEvent = eventStore.event(withIdentifier: eventIdentifier) else {
+            throw NSError(domain: "Dayline", code: 2, userInfo: [NSLocalizedDescriptionKey: "Couldn't find this event to update."])
+        }
+        guard ekEvent.calendar.allowsContentModifications else {
+            throw NSError(domain: "Dayline", code: 3, userInfo: [NSLocalizedDescriptionKey: "This calendar doesn't allow editing."])
+        }
+
+        ekEvent.title = title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            ? "New Event"
+            : title.trimmingCharacters(in: .whitespacesAndNewlines)
+        ekEvent.isAllDay = isAllDay
+        if isAllDay {
+            let calendar = Calendar.current
+            let start = calendar.startOfDay(for: startDate)
+            let inclusiveEnd = max(calendar.startOfDay(for: endDate), start)
+            ekEvent.startDate = start
+            ekEvent.endDate = calendar.date(byAdding: .day, value: 1, to: inclusiveEnd)
+                ?? inclusiveEnd.addingTimeInterval(24 * 60 * 60)
+        } else {
+            ekEvent.startDate = startDate
+            ekEvent.endDate = max(endDate, startDate.addingTimeInterval(15 * 60))
+        }
+        ekEvent.location = location
+        ekEvent.notes = notes
+        ekEvent.alarms = alerts.map { $0.makeEKAlarm() }
+
+        if let calendarIdentifier,
+           let calendar = eventStore.calendar(withIdentifier: calendarIdentifier),
+           calendar.allowsContentModifications {
+            ekEvent.calendar = calendar
+        }
+
+        try eventStore.save(ekEvent, span: .thisEvent, commit: true)
+        let updated = CalendarEvent(ekEvent: ekEvent, daylineColor: daylineColor)
+        LocalEventColorStore.shared.setColor(
+            daylineColor,
+            eventIdentifier: updated.eventIdentifier,
+            externalIdentifier: updated.externalIdentifier
+        )
+        reloadWidgets()
+        Task { await reloadVisibleDays() }
+        return updated
+    }
+
+    func updateDaylineColor(for event: CalendarEvent, color: DaylineEventColor?) {
+        LocalEventColorStore.shared.setColor(color, for: event)
+        for (day, events) in eventsByDay {
+            guard let index = events.firstIndex(where: { $0.eventIdentifier == event.eventIdentifier }) else { continue }
+            var copy = events
+            copy[index] = events[index].withDaylineColor(color)
+            eventsByDay[day] = copy
+        }
     }
 
     func updateLocalRSVP(eventIdentifier: String, status: RSVPStatus) {
@@ -410,7 +493,13 @@ final class CalendarStore: ObservableObject {
         guard let end = calendar.date(byAdding: .day, value: 1, to: start) else { return }
 
         let predicate = eventStore.predicateForEvents(withStart: start, end: end, calendars: nil)
+        // EventKit includes all-day events on their exclusive end day — drop those.
         let ekEvents = eventStore.events(matching: predicate)
+            .map { ekEvent -> CalendarEvent in
+                let base = CalendarEvent(ekEvent: ekEvent)
+                return base.withDaylineColor(LocalEventColorStore.shared.color(for: base))
+            }
+            .filter { $0.occurs(on: start) }
             .sorted { lhs, rhs in
                 if lhs.isAllDay != rhs.isAllDay {
                     return lhs.isAllDay && !rhs.isAllDay
@@ -418,12 +507,15 @@ final class CalendarStore: ObservableObject {
                 return lhs.startDate < rhs.startDate
             }
 
-        let mapped = ekEvents.map(CalendarEvent.init(ekEvent:))
+        let mapped = ekEvents
         let withGoogle: [CalendarEvent]
         if latestGoogleEvents.isEmpty {
             withGoogle = mapped
         } else {
             withGoogle = Self.mergeDay(local: mapped, google: latestGoogleEvents, day: start)
+                .map { event in
+                    event.withDaylineColor(LocalEventColorStore.shared.color(for: event) ?? event.daylineColor)
+                }
         }
         // Avoid publishing identical data — prevents a needless day-page re-layout.
         if eventsByDay[start] != withGoogle {
@@ -470,10 +562,9 @@ private extension CalendarStore {
         }
 
         // EventKit sometimes lacks / differs on external ids — fall back to start + title.
+        // Don't require matching isAllDay: Google/EventKit often disagree for multi-day events.
         let looseMatches = google.filter { remote in
-            remote.title == local.title
-                && abs(remote.startDate.timeIntervalSince(local.startDate)) < 60
-                && remote.isAllDay == local.isAllDay
+            remote.title == local.title && sameStart(local, remote)
         }
         return looseMatches.first(where: \.canRSVP) ?? looseMatches.first
     }
@@ -488,9 +579,14 @@ private extension CalendarStore {
            lhs.googleCalendarId == rhs.googleCalendarId {
             return true
         }
-        return lhs.title == rhs.title
-            && abs(lhs.startDate.timeIntervalSince(rhs.startDate)) < 60
-            && lhs.isAllDay == rhs.isAllDay
+        return lhs.title == rhs.title && sameStart(lhs, rhs)
+    }
+
+    static func sameStart(_ lhs: CalendarEvent, _ rhs: CalendarEvent) -> Bool {
+        if lhs.isAllDay || rhs.isAllDay || lhs.spansMultipleCalendarDays() || rhs.spansMultipleCalendarDays() {
+            return Calendar.current.isDate(lhs.startDate, inSameDayAs: rhs.startDate)
+        }
+        return abs(lhs.startDate.timeIntervalSince(rhs.startDate)) < 60
     }
 }
 
@@ -509,8 +605,10 @@ private extension CalendarEvent {
         calendarTitle = old.calendarTitle
         calendarIdentifier = old.calendarIdentifier
         calendarColor = old.calendarColor
+        daylineColor = old.daylineColor
         location = old.location
         notes = old.notes
+        alerts = old.alerts
         self.attendees = attendees
         self.myStatus = myStatus
         canRSVP = old.canRSVP

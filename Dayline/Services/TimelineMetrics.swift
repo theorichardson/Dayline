@@ -5,10 +5,12 @@ enum TimelineMetrics {
     static let gutterWidth: CGFloat = 52
     /// Space after the time gutter where hour lines show but events start further right.
     static let eventsLeadingInset: CGFloat = 14
+    /// Consistent gap between event blocks (horizontal columns and vertical edges).
+    static let eventGap: CGFloat = 2
     static let hourCount = 24
     static let contentHeight: CGFloat = hourHeight * CGFloat(hourCount)
-    /// Height of a 30-minute timed block (`hourHeight / 2` minus the usual 2pt gap).
-    static let halfHourBlockHeight: CGFloat = hourHeight / 2 - 2
+    /// Height of a 30-minute timed block (`hourHeight / 2` minus the usual event gap).
+    static let halfHourBlockHeight: CGFloat = hourHeight / 2 - eventGap
 
     /// Initial vertical offset: near the current time, or 8am.
     static func defaultScrollOffset(referenceDate: Date = Date()) -> CGFloat {

@@ -13,16 +13,16 @@ struct TimelineLayoutItem: Identifiable {
     func frame(
         hourHeight: CGFloat,
         containerWidth: CGFloat,
-        spacing: CGFloat = 2,
-        verticalGap: CGFloat = 2
+        gap: CGFloat = TimelineMetrics.eventGap
     ) -> CGRect {
         let columns = CGFloat(max(columnCount, 1))
-        let totalSpacing = spacing * (columns - 1)
+        // Same gap between side-by-side columns as between stacked events.
+        let totalSpacing = gap * (columns - 1)
         let columnWidth = max((containerWidth - totalSpacing) / columns, 1)
-        let x = CGFloat(column) * (columnWidth + spacing)
+        let x = CGFloat(column) * (columnWidth + gap)
         let rawHeight = ((endMinute - startMinute) / 60.0) * hourHeight
-        let y = (startMinute / 60.0) * hourHeight + (verticalGap / 2)
-        let height = max(rawHeight - verticalGap, 14)
+        let y = (startMinute / 60.0) * hourHeight + (gap / 2)
+        let height = max(rawHeight - gap, 14)
         return CGRect(x: x, y: y, width: columnWidth, height: height)
     }
 }

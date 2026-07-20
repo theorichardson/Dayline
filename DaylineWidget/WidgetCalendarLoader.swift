@@ -21,6 +21,9 @@ struct WidgetEvent: Identifiable, Hashable {
 enum WidgetCalendarLoader {
     private static let store = EKEventStore()
 
+    /// Local hour when "Up Next" flips from today to tomorrow.
+    static let nextDayFlipHour = 20
+
     static var hasAccess: Bool {
         switch EKEventStore.authorizationStatus(for: .event) {
         case .fullAccess, .authorized:
@@ -30,20 +33,37 @@ enum WidgetCalendarLoader {
         }
     }
 
-    /// Next upcoming events from now, looking ahead a few days.
+    /// Day the widget focuses on: today until 8pm, then tomorrow.
+    static func displayDay(for date: Date = Date()) -> Date {
+        let calendar = Calendar.current
+        let today = calendar.startOfDay(for: date)
+        if calendar.component(.hour, from: date) >= nextDayFlipHour {
+            return calendar.date(byAdding: .day, value: 1, to: today) ?? today
+        }
+        return today
+    }
+
+    /// Next upcoming events on the widget's display day only.
     static func nextEvents(limit: Int = 2, from date: Date = Date()) -> [WidgetEvent] {
         guard hasAccess, limit > 0 else { return [] }
 
         let calendar = Calendar.current
-        let start = date
-        guard let end = calendar.date(byAdding: .day, value: 3, to: calendar.startOfDay(for: date)) else {
+        let dayStart = displayDay(for: date)
+        guard let dayEnd = calendar.date(byAdding: .day, value: 1, to: dayStart) else {
             return []
         }
 
-        let predicate = store.predicateForEvents(withStart: start, end: end, calendars: nil)
+        // Still on today: start from now. After the flip: show tomorrow from the start of that day.
+        let start = calendar.isDate(dayStart, inSameDayAs: date) ? date : dayStart
+
+        let predicate = store.predicateForEvents(withStart: start, end: dayEnd, calendars: nil)
         let events = store.events(matching: predicate)
             .filter { event in
                 if participationStyle(for: event) == .declined {
+                    return false
+                }
+                // All-day ends are exclusive — EventKit still returns them on that end day.
+                if event.isAllDay, event.endDate <= dayStart {
                     return false
                 }
                 return event.endDate > date
@@ -92,23 +112,59 @@ enum WidgetCalendarLoader {
         }
     }
 
-    /// Next timeline refresh: soonest event boundary, else 30 minutes.
-    static func nextRefreshDate(after date: Date = Date(), events: [WidgetEvent]) -> Date {
-        let calendar = Calendar.current
-        var candidates: [Date] = [
-            date.addingTimeInterval(30 * 60),
-            calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: date)) ?? date.addingTimeInterval(60 * 60)
-        ]
+    /// How far ahead to precompute widget entries so flips survive overnight without a reload.
+    static let timelineHorizonHours = 36
 
-        for event in events {
-            if event.startDate > date {
-                candidates.append(event.startDate)
+    /// Dates when the widget should advance: 8pm flips, midnights, and event boundaries.
+    /// Precomputing these entries avoids relying on WidgetKit to honor `.after` overnight.
+    static func timelineTransitionDates(from date: Date = Date()) -> [Date] {
+        let calendar = Calendar.current
+        let horizon = calendar.date(byAdding: .hour, value: timelineHorizonHours, to: date) ?? date.addingTimeInterval(TimeInterval(timelineHorizonHours * 3600))
+
+        var dates: [Date] = []
+        var day = calendar.startOfDay(for: date)
+
+        while day <= horizon {
+            if let flip = calendar.date(bySettingHour: nextDayFlipHour, minute: 0, second: 0, of: day),
+               flip > date,
+               flip <= horizon {
+                dates.append(flip)
             }
-            if event.endDate > date {
-                candidates.append(event.endDate)
+
+            guard let nextMidnight = calendar.date(byAdding: .day, value: 1, to: day) else { break }
+            if nextMidnight > date, nextMidnight <= horizon {
+                dates.append(nextMidnight)
+            }
+            day = nextMidnight
+        }
+
+        // Sample events at now and at each structural transition so we capture
+        // today's boundaries and tomorrow's after the 8pm flip.
+        var sampleTimes = [date]
+        sampleTimes.append(contentsOf: dates)
+        for sample in sampleTimes {
+            for event in nextEvents(limit: 10, from: sample) {
+                if event.startDate > date, event.startDate <= horizon {
+                    dates.append(event.startDate)
+                }
+                if event.endDate > date, event.endDate <= horizon {
+                    dates.append(event.endDate)
+                }
             }
         }
 
-        return candidates.filter { $0 > date }.min() ?? date.addingTimeInterval(30 * 60)
+        // Unique to the second, sorted ascending.
+        var seen = Set<Int>()
+        return dates
+            .sorted()
+            .filter { candidate in
+                let key = Int(candidate.timeIntervalSinceReferenceDate.rounded())
+                return seen.insert(key).inserted
+            }
+    }
+
+    /// When WidgetKit should ask for a fresh timeline after the last precomputed entry.
+    static func nextReloadDate(afterLastEntryDate date: Date) -> Date {
+        date.addingTimeInterval(15 * 60)
     }
 }

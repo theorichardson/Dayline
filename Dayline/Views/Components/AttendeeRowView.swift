@@ -36,11 +36,9 @@ struct AttendeeAvatarView: View {
                 .font(.system(size: 14))
                 .symbolRenderingMode(.palette)
                 .foregroundStyle(.white, statusFillColor)
-                .background(
-                    Circle()
-                        .fill(Color(.systemBackground))
-                        .padding(-1.5)
-                )
+                // Surface-colored ring so the badge reads as cropped out of the avatar.
+                .padding(1.5)
+                .background(statusCropColor, in: Circle())
                 .accessibilityHidden(true)
                 .offset(x: 2, y: 2)
         }
@@ -54,6 +52,11 @@ struct AttendeeAvatarView: View {
         case .declined: return .red
         case .tentative, .needsAction, .unknown: return .yellow
         }
+    }
+
+    /// Matches Form / grouped list row background so the ring blends into the surface.
+    private var statusCropColor: Color {
+        Color(.secondarySystemGroupedBackground)
     }
 }
 

@@ -33,10 +33,19 @@
 	</array>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
+	<key>LSApplicationQueriesSchemes</key>
+	<array>
+		<string>x-apple-reminderkit</string>
+		<string>reminders</string>
+	</array>
 	<key>NSCalendarsFullAccessUsageDescription</key>
 	<string>Dayline needs access to your calendars to show your schedule, including Google Calendar events synced on this iPhone.</string>
 	<key>NSCalendarsUsageDescription</key>
 	<string>Dayline needs access to your calendars to show your schedule, including Google Calendar events synced on this iPhone.</string>
+	<key>NSRemindersFullAccessUsageDescription</key>
+	<string>Dayline needs access to Reminders to show incomplete to-dos due on each day and mark them complete.</string>
+	<key>NSRemindersUsageDescription</key>
+	<string>Dayline needs access to Reminders to show incomplete to-dos due on each day and mark them complete.</string>
 	<key>UILaunchScreen</key>
 	<dict/>
 	<key>UISupportedInterfaceOrientations</key>

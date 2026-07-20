@@ -11,6 +11,8 @@ struct CreateEventSheet: View {
     @State private var location: String = ""
     @State private var notes: String = ""
     @State private var calendarID: String?
+    @State private var daylineColor: DaylineEventColor?
+    @State private var alerts: [EventAlert]
     @State private var errorMessage: String?
     @State private var isSaving = false
     @State private var savedTimedStart: Date?
@@ -20,6 +22,7 @@ struct CreateEventSheet: View {
         self.draftSession = draftSession
         self.initialDraft = initialDraft
         _working = State(initialValue: initialDraft)
+        _alerts = State(initialValue: EventAlert.defaults(isAllDay: initialDraft.isAllDay))
     }
 
     var body: some View {
@@ -63,6 +66,15 @@ struct CreateEventSheet: View {
                         .labelsHidden()
                     }
                 }
+
+                Section("Color") {
+                    EventColorPicker(
+                        selection: $daylineColor,
+                        calendarColor: selectedCalendarColor
+                    )
+                }
+
+                EventAlertPicker(alerts: $alerts, isAllDay: working.isAllDay)
 
                 Section {
                     TextField("Location", text: $location)
@@ -142,6 +154,12 @@ struct CreateEventSheet: View {
         return calendars.first?.id
     }
 
+    private var selectedCalendarColor: Color {
+        let id = calendarID ?? preferredCalendarID
+        return calendarStore.writableCalendars.first(where: { $0.id == id })?.color
+            ?? Color.accentColor
+    }
+
     private func setAllDay(_ allDay: Bool) {
         let calendar = Calendar.current
         if allDay {
@@ -152,6 +170,7 @@ struct CreateEventSheet: View {
             let start = calendar.startOfDay(for: working.startDate)
             let end = max(calendar.startOfDay(for: working.endDate), start)
             working = working.updating(startDate: start, endDate: end, isAllDay: true)
+            alerts = EventAlert.defaults(isAllDay: true)
             return
         }
 
@@ -178,6 +197,7 @@ struct CreateEventSheet: View {
             endDate: restoredEnd,
             isAllDay: false
         )
+        alerts = EventAlert.defaults(isAllDay: false)
     }
 
     private func save() async {
@@ -193,7 +213,9 @@ struct CreateEventSheet: View {
                 isAllDay: working.isAllDay,
                 calendarIdentifier: calendarID,
                 location: location.isEmpty ? nil : location,
-                notes: notes.isEmpty ? nil : notes
+                notes: notes.isEmpty ? nil : notes,
+                daylineColor: daylineColor,
+                alerts: alerts
             )
             draftSession.clear()
         } catch {

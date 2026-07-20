@@ -26,12 +26,12 @@ extension Color {
                 )
             )
         default:
-            // Slightly deepen light-mode colors so borders/titles aren't washed out on white.
+            // Boost chroma and only gently deepen so fills stay vivid on white (not muddy).
             return Color(
                 UIColor(
                     hue: hue,
-                    saturation: min(max(saturation, 0.40), 0.90),
-                    brightness: min(brightness, 0.72),
+                    saturation: min(max(saturation * 1.12, 0.55), 0.95),
+                    brightness: min(max(brightness, 0.58), 0.84),
                     alpha: alpha
                 )
             )

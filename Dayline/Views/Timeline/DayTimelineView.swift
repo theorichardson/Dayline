@@ -90,7 +90,7 @@ struct DayTimelineContent: View {
     @ViewBuilder
     private var draftLayer: some View {
         if let draft {
-            let gap: CGFloat = 2
+            let gap = TimelineMetrics.eventGap
             let y = (draft.startMinute / 60) * hourHeight + gap / 2
             let height = max(((draft.endMinute - draft.startMinute) / 60) * hourHeight - gap, 14)
             let startText = draft.startDate.formatted(.dateTime.hour().minute())

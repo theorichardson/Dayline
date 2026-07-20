@@ -8,16 +8,21 @@
 
 /* Begin PBXBuildFile section */
 		041EB78D0FF6EA126A8A98A4 /* CalendarEvent+Google.swift in Sources */ = {isa = PBXBuildFile; fileRef = D66C035BBE0FD4FC4D606DFD /* CalendarEvent+Google.swift */; };
+		0B7656CBCFD7C9526C72B084 /* EventAlertPicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 59D1012293EFA4C29500BFAB /* EventAlertPicker.swift */; };
 		0C238CF5912EB4BA24EC8E5A /* TimelineMetrics.swift in Sources */ = {isa = PBXBuildFile; fileRef = 990D9A1E313C80DCCFC64AB2 /* TimelineMetrics.swift */; };
+		1017A2342985606F850E3564 /* ReminderRowView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 55CCD35369F874280AF8AA63 /* ReminderRowView.swift */; };
 		12AF2B10B272194641969C79 /* EventDraft.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6A74FC558E33A6F640DC837B /* EventDraft.swift */; };
+		161FE62A22F2815C96F039DB /* DaylineEventColor.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA72B45315185E0EDD3174AA /* DaylineEventColor.swift */; };
 		16FDE73733671347AB84DF3A /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 8C61310C6A5DF3DDB10EF49F /* Assets.xcassets */; };
 		192C2C2F9252345F878955BC /* DayHeaderView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6568EF627CE2AD50C1457465 /* DayHeaderView.swift */; };
 		1A188B53BB176C23E51E98CB /* CalendarPermissionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 188A82F305D373B573BE7BC1 /* CalendarPermissionView.swift */; };
 		1A8407025AFB2A6456A029CA /* GoogleSignIn in Frameworks */ = {isa = PBXBuildFile; productRef = 03C6FC6F87D7A1C5BCD04A3C /* GoogleSignIn */; };
+		1B069FBDF04140A356EE5008 /* EventColorPicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = AF00A88A66A7186B8EB062E1 /* EventColorPicker.swift */; };
 		1B9DF014A90FFE77EA237EF6 /* EventAttendee.swift in Sources */ = {isa = PBXBuildFile; fileRef = 69FC719149831EBED065B32B /* EventAttendee.swift */; };
 		36B5E804FCCBFD6D0D4EA395 /* DraftSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = 28AB9A5A381B4DA97195084E /* DraftSession.swift */; };
 		386466BD2A936680CB366AC5 /* RootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6FFA7E14926D522793A8867A /* RootView.swift */; };
 		44ACA6872A179C7E83A2A75C /* DayTimelineView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 238EF472D3656F5C78D2D248 /* DayTimelineView.swift */; };
+		477503E9B067585E1DCD3D42 /* LocalEventColorStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = D75FD198FC68F1320EB0D46D /* LocalEventColorStore.swift */; };
 		4A6D903FECD4B6864258B481 /* Color+Contrast.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0EC27D3BC7C703397F7A9AE /* Color+Contrast.swift */; };
 		4C66579C76ADBF9FED2BB291 /* WidgetCalendarLoader.swift in Sources */ = {isa = PBXBuildFile; fileRef = 081C175A8CF740363E773ECF /* WidgetCalendarLoader.swift */; };
 		4FAC5AE3F71FDAE60DCCF9A2 /* TimelineLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4E45F6E38C8D000180C395F6 /* TimelineLayout.swift */; };
@@ -32,6 +37,7 @@
 		96555E43E7207442AFB2C6BF /* DaylineWidget.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 1B85FF6F935A2D6276723656 /* DaylineWidget.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		98B0C59B41DC41564B0F05D5 /* CalendarSplitView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA533CE207E5C2AAA8AEA84C /* CalendarSplitView.swift */; };
 		99666F1BED45C972621E1B97 /* RSVPPicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9EBD038D571391C8A8AAF1A2 /* RSVPPicker.swift */; };
+		9C549D6FD9C1635CEFFFC285 /* ReminderItem.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6DC8A4FAF0889FE6D8D36F42 /* ReminderItem.swift */; };
 		A37CD7F33AB73C3F6925068D /* DaylineWidgetBundle.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0EEF6FF46CDFB3DD985188CC /* DaylineWidgetBundle.swift */; };
 		AAED4FB261D75B215B398A70 /* DayView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 469BF6244B19F5EABE88EBC3 /* DayView.swift */; };
 		AB32080FBF764239D796E593 /* GoogleAuthConfig.swift in Sources */ = {isa = PBXBuildFile; fileRef = 83144BE80D475305705A9310 /* GoogleAuthConfig.swift */; };
@@ -48,8 +54,10 @@
 		D115ED57D0B5ED1AFF963A35 /* DayPageView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8431D2C9541E5C770CE9F269 /* DayPageView.swift */; };
 		D8B8880ACBCA0274F2803BBB /* EventDetailSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = DFA99DF8F2C7D303DAFA8599 /* EventDetailSheet.swift */; };
 		D9D3AF778FC47F21B06330F9 /* CalendarStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = B66A39945E6814E15F4F46C4 /* CalendarStore.swift */; };
+		DD107E727DFF86D8E9788B04 /* RemindersStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = AFA457BC4C262184E9AD7CB2 /* RemindersStore.swift */; };
 		E17842DB999CD78F658FFD63 /* MonthCalendarView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F957A8A4250071E5B6C4969F /* MonthCalendarView.swift */; };
 		E4287268CF62FBF3BD986BFA /* DaylineApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB9C1E514DC6448242DBE115 /* DaylineApp.swift */; };
+		E9572C0BA196055468F12D51 /* EventAlert.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A7496D4B98CA2E5D9C92393 /* EventAlert.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -90,12 +98,16 @@
 		4E220401FE88024CB6BCE2C2 /* GoogleAccountSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GoogleAccountSession.swift; sourceTree = "<group>"; };
 		4E45F6E38C8D000180C395F6 /* TimelineLayout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimelineLayout.swift; sourceTree = "<group>"; };
 		50E9220432D387F1AF06D704 /* Dayline.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Dayline.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		55CCD35369F874280AF8AA63 /* ReminderRowView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReminderRowView.swift; sourceTree = "<group>"; };
 		59AFACAE5DE7949E020302DC /* NowIndicator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NowIndicator.swift; sourceTree = "<group>"; };
+		59D1012293EFA4C29500BFAB /* EventAlertPicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EventAlertPicker.swift; sourceTree = "<group>"; };
+		5A7496D4B98CA2E5D9C92393 /* EventAlert.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EventAlert.swift; sourceTree = "<group>"; };
 		6568EF627CE2AD50C1457465 /* DayHeaderView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DayHeaderView.swift; sourceTree = "<group>"; };
 		68843159A9B23142DC081BB0 /* EventBlockView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EventBlockView.swift; sourceTree = "<group>"; };
 		69FC719149831EBED065B32B /* EventAttendee.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EventAttendee.swift; sourceTree = "<group>"; };
 		6A74FC558E33A6F640DC837B /* EventDraft.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EventDraft.swift; sourceTree = "<group>"; };
 		6B448DB0AD4CBDD902EF6954 /* AllDayEventsStrip.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AllDayEventsStrip.swift; sourceTree = "<group>"; };
+		6DC8A4FAF0889FE6D8D36F42 /* ReminderItem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReminderItem.swift; sourceTree = "<group>"; };
 		6FFA7E14926D522793A8867A /* RootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootView.swift; sourceTree = "<group>"; };
 		7A57242DD6B6A485A19D8AF5 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		80CAC74B268CF291F939D39E /* VerticallyLockedScrollView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VerticallyLockedScrollView.swift; sourceTree = "<group>"; };
@@ -107,6 +119,8 @@
 		990D9A1E313C80DCCFC64AB2 /* TimelineMetrics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimelineMetrics.swift; sourceTree = "<group>"; };
 		9EBD038D571391C8A8AAF1A2 /* RSVPPicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RSVPPicker.swift; sourceTree = "<group>"; };
 		AA533CE207E5C2AAA8AEA84C /* CalendarSplitView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalendarSplitView.swift; sourceTree = "<group>"; };
+		AF00A88A66A7186B8EB062E1 /* EventColorPicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EventColorPicker.swift; sourceTree = "<group>"; };
+		AFA457BC4C262184E9AD7CB2 /* RemindersStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemindersStore.swift; sourceTree = "<group>"; };
 		B66A39945E6814E15F4F46C4 /* CalendarStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalendarStore.swift; sourceTree = "<group>"; };
 		BB9C1E514DC6448242DBE115 /* DaylineApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DaylineApp.swift; sourceTree = "<group>"; };
 		C0EC27D3BC7C703397F7A9AE /* Color+Contrast.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Color+Contrast.swift"; sourceTree = "<group>"; };
@@ -117,8 +131,10 @@
 		D16A0D08A9AF3233753D73F2 /* SharedTimelineScrollState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SharedTimelineScrollState.swift; sourceTree = "<group>"; };
 		D24315239BF83B5AD83B1EA9 /* UpcomingEventsWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UpcomingEventsWidget.swift; sourceTree = "<group>"; };
 		D66C035BBE0FD4FC4D606DFD /* CalendarEvent+Google.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "CalendarEvent+Google.swift"; sourceTree = "<group>"; };
+		D75FD198FC68F1320EB0D46D /* LocalEventColorStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocalEventColorStore.swift; sourceTree = "<group>"; };
 		DFA99DF8F2C7D303DAFA8599 /* EventDetailSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EventDetailSheet.swift; sourceTree = "<group>"; };
 		F957A8A4250071E5B6C4969F /* MonthCalendarView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MonthCalendarView.swift; sourceTree = "<group>"; };
+		FA72B45315185E0EDD3174AA /* DaylineEventColor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DaylineEventColor.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -150,6 +166,8 @@
 				4E220401FE88024CB6BCE2C2 /* GoogleAccountSession.swift */,
 				83144BE80D475305705A9310 /* GoogleAuthConfig.swift */,
 				0278D3C175986685FC488071 /* GoogleCalendarService.swift */,
+				D75FD198FC68F1320EB0D46D /* LocalEventColorStore.swift */,
+				AFA457BC4C262184E9AD7CB2 /* RemindersStore.swift */,
 				D16A0D08A9AF3233753D73F2 /* SharedTimelineScrollState.swift */,
 				4E45F6E38C8D000180C395F6 /* TimelineLayout.swift */,
 				990D9A1E313C80DCCFC64AB2 /* TimelineMetrics.swift */,
@@ -168,6 +186,7 @@
 				469BF6244B19F5EABE88EBC3 /* DayView.swift */,
 				68843159A9B23142DC081BB0 /* EventBlockView.swift */,
 				F957A8A4250071E5B6C4969F /* MonthCalendarView.swift */,
+				55CCD35369F874280AF8AA63 /* ReminderRowView.swift */,
 			);
 			path = Timeline;
 			sourceTree = "<group>";
@@ -193,8 +212,11 @@
 			children = (
 				8D058074AE73144C4D19F859 /* CalendarEvent.swift */,
 				D66C035BBE0FD4FC4D606DFD /* CalendarEvent+Google.swift */,
+				FA72B45315185E0EDD3174AA /* DaylineEventColor.swift */,
+				5A7496D4B98CA2E5D9C92393 /* EventAlert.swift */,
 				69FC719149831EBED065B32B /* EventAttendee.swift */,
 				6A74FC558E33A6F640DC837B /* EventDraft.swift */,
+				6DC8A4FAF0889FE6D8D36F42 /* ReminderItem.swift */,
 			);
 			path = Models;
 			sourceTree = "<group>";
@@ -221,6 +243,8 @@
 				C6CE4AEB4691EF10819474A4 /* DatePickerSheet.swift */,
 				CD6188C488C794683F63DF82 /* DayPagerView.swift */,
 				D0B5814AF6F6A82CD6C85402 /* DayTimelineScrollView.swift */,
+				59D1012293EFA4C29500BFAB /* EventAlertPicker.swift */,
+				AF00A88A66A7186B8EB062E1 /* EventColorPicker.swift */,
 				DFA99DF8F2C7D303DAFA8599 /* EventDetailSheet.swift */,
 				C9A783DB069BAB38F5D632F5 /* GoogleSyncMenuButton.swift */,
 				59AFACAE5DE7949E020302DC /* NowIndicator.swift */,
@@ -415,18 +439,26 @@
 				44ACA6872A179C7E83A2A75C /* DayTimelineView.swift in Sources */,
 				AAED4FB261D75B215B398A70 /* DayView.swift in Sources */,
 				E4287268CF62FBF3BD986BFA /* DaylineApp.swift in Sources */,
+				161FE62A22F2815C96F039DB /* DaylineEventColor.swift in Sources */,
 				36B5E804FCCBFD6D0D4EA395 /* DraftSession.swift in Sources */,
+				E9572C0BA196055468F12D51 /* EventAlert.swift in Sources */,
+				0B7656CBCFD7C9526C72B084 /* EventAlertPicker.swift in Sources */,
 				1B9DF014A90FFE77EA237EF6 /* EventAttendee.swift in Sources */,
 				94C0FCB1E464CF7EEF4AC330 /* EventBlockView.swift in Sources */,
+				1B069FBDF04140A356EE5008 /* EventColorPicker.swift in Sources */,
 				D8B8880ACBCA0274F2803BBB /* EventDetailSheet.swift in Sources */,
 				12AF2B10B272194641969C79 /* EventDraft.swift in Sources */,
 				B26ACC78FA01B3C9C27C425F /* GoogleAccountSession.swift in Sources */,
 				AB32080FBF764239D796E593 /* GoogleAuthConfig.swift in Sources */,
 				B364234A3EB1F2A1A2631173 /* GoogleCalendarService.swift in Sources */,
 				7F169AACF72737D3E50A4522 /* GoogleSyncMenuButton.swift in Sources */,
+				477503E9B067585E1DCD3D42 /* LocalEventColorStore.swift in Sources */,
 				E17842DB999CD78F658FFD63 /* MonthCalendarView.swift in Sources */,
 				645BD827DF4CC7A98229A204 /* NowIndicator.swift in Sources */,
 				99666F1BED45C972621E1B97 /* RSVPPicker.swift in Sources */,
+				9C549D6FD9C1635CEFFFC285 /* ReminderItem.swift in Sources */,
+				1017A2342985606F850E3564 /* ReminderRowView.swift in Sources */,
+				DD107E727DFF86D8E9788B04 /* RemindersStore.swift in Sources */,
 				386466BD2A936680CB366AC5 /* RootView.swift in Sources */,
 				B8933B7398F345281BE58446 /* SharedTimelineScrollState.swift in Sources */,
 				4FAC5AE3F71FDAE60DCCF9A2 /* TimelineLayout.swift in Sources */,

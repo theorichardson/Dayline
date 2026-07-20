@@ -873,9 +873,21 @@ final class GoogleCalendarService: ObservableObject {
                 ?? googleAPIDateTimeFractionalFormatter.date(from: dateTime)
         }
         if let dateOnly = start["date"] as? String {
-            return googleAPIDateOnlyFormatter.date(from: dateOnly)
+            return Self.parseGoogleCivilDate(dateOnly)
         }
         return nil
+    }
+
+    private static func parseGoogleCivilDate(_ dateOnly: String) -> Date? {
+        let parts = dateOnly.split(separator: "-").compactMap { Int($0) }
+        guard parts.count == 3 else { return nil }
+        let calendar = Calendar.current
+        var components = DateComponents()
+        components.year = parts[0]
+        components.month = parts[1]
+        components.day = parts[2]
+        guard let date = calendar.date(from: components) else { return nil }
+        return calendar.startOfDay(for: date)
     }
 
     private func validate(response: URLResponse, data: Data) throws {
@@ -906,15 +918,6 @@ private let googleAPIDateFormatter: ISO8601DateFormatter = {
 private let googleAPIDateTimeFractionalFormatter: ISO8601DateFormatter = {
     let formatter = ISO8601DateFormatter()
     formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-    return formatter
-}()
-
-private let googleAPIDateOnlyFormatter: DateFormatter = {
-    let formatter = DateFormatter()
-    formatter.calendar = Calendar(identifier: .gregorian)
-    formatter.locale = Locale(identifier: "en_US_POSIX")
-    formatter.timeZone = TimeZone(secondsFromGMT: 0)
-    formatter.dateFormat = "yyyy-MM-dd"
     return formatter
 }()
 
