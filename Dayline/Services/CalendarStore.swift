@@ -427,28 +427,22 @@ final class CalendarStore: ObservableObject {
     }
 
     func updateLocalRSVP(eventIdentifier: String, status: RSVPStatus) {
+        var updatedEvents: [CalendarEvent] = []
         for (day, events) in eventsByDay {
             guard let index = events.firstIndex(where: { $0.eventIdentifier == eventIdentifier }) else { continue }
-            let old = events[index]
-            let updatedAttendees = old.attendees.map { attendee -> EventAttendee in
-                guard attendee.isCurrentUser else { return attendee }
-                return EventAttendee(
-                    id: attendee.id,
-                    name: attendee.name,
-                    email: attendee.email,
-                    status: status,
-                    isCurrentUser: true,
-                    isOrganizer: attendee.isOrganizer
-                )
-            }
-            let updated = CalendarEvent(
-                replacing: old,
-                attendees: updatedAttendees,
-                myStatus: status
-            )
             var copy = events
+            let updated = Self.event(copy[index], withRSVP: status)
             copy[index] = updated
             eventsByDay[day] = copy
+            updatedEvents.append(updated)
+        }
+
+        // Keep the Google overlay in sync so the next EventKit reload doesn’t clobber the RSVP.
+        guard !updatedEvents.isEmpty, !latestGoogleEvents.isEmpty else { return }
+        latestGoogleEvents = latestGoogleEvents.map { remote in
+            updatedEvents.contains(where: { Self.eventsLikelySame($0, remote) })
+                ? Self.event(remote, withRSVP: status)
+                : remote
         }
     }
 
@@ -492,6 +486,12 @@ final class CalendarStore: ObservableObject {
         let start = calendar.startOfDay(for: day)
         guard let end = calendar.date(byAdding: .day, value: 1, to: start) else { return }
 
+        // EventKit omits declined invitations unless Calendar → Show Declined Events is on.
+        // Keep any declined copies we already showed so they stay visible with muted styling.
+        let previouslyDeclined = (eventsByDay[start] ?? []).filter {
+            $0.participationStyle == .declined
+        }
+
         let predicate = eventStore.predicateForEvents(withStart: start, end: end, calendars: nil)
         // EventKit includes all-day events on their exclusive end day — drop those.
         let ekEvents = eventStore.events(matching: predicate)
@@ -517,9 +517,16 @@ final class CalendarStore: ObservableObject {
                     event.withDaylineColor(LocalEventColorStore.shared.color(for: event) ?? event.daylineColor)
                 }
         }
+
+        let merged = Self.retainingDeclinedEvents(
+            fresh: withGoogle,
+            previouslyDeclined: previouslyDeclined,
+            googleOverlayActive: isGoogleOverlayActive && !latestGoogleEvents.isEmpty
+        )
+
         // Avoid publishing identical data — prevents a needless day-page re-layout.
-        if eventsByDay[start] != withGoogle {
-            eventsByDay[start] = withGoogle
+        if eventsByDay[start] != merged {
+            eventsByDay[start] = merged
         }
     }
 
@@ -551,6 +558,49 @@ final class CalendarStore: ObservableObject {
 }
 
 private extension CalendarStore {
+    static func event(_ event: CalendarEvent, withRSVP status: RSVPStatus) -> CalendarEvent {
+        let updatedAttendees = event.attendees.map { attendee -> EventAttendee in
+            guard attendee.isCurrentUser else { return attendee }
+            return EventAttendee(
+                id: attendee.id,
+                name: attendee.name,
+                email: attendee.email,
+                status: status,
+                isCurrentUser: true,
+                isOrganizer: attendee.isOrganizer
+            )
+        }
+        return CalendarEvent(replacing: event, attendees: updatedAttendees, myStatus: status)
+    }
+
+    /// EventKit drops declined invites; reattach ones we already displayed for this day.
+    static func retainingDeclinedEvents(
+        fresh: [CalendarEvent],
+        previouslyDeclined: [CalendarEvent],
+        googleOverlayActive: Bool
+    ) -> [CalendarEvent] {
+        guard !previouslyDeclined.isEmpty else { return fresh }
+
+        var merged = fresh
+        for declined in previouslyDeclined {
+            if merged.contains(where: { eventsLikelySame($0, declined) }) {
+                continue
+            }
+            // EventKit-only: keep showing declined invites the store omitted.
+            // With Google live sync, absence means the API no longer returns the event.
+            if !googleOverlayActive {
+                merged.append(declined)
+            }
+        }
+
+        return merged.sorted { lhs, rhs in
+            if lhs.isAllDay != rhs.isAllDay {
+                return lhs.isAllDay && !rhs.isAllDay
+            }
+            return lhs.startDate < rhs.startDate
+        }
+    }
+
     static func bestGoogleMatch(for local: CalendarEvent, in google: [CalendarEvent]) -> CalendarEvent? {
         if let uid = local.externalIdentifier {
             let uidMatches = google.filter {

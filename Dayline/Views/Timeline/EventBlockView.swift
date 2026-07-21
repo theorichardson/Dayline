@@ -46,7 +46,7 @@ struct EventBlockView: View {
                             .strokeBorder(color, lineWidth: 1.5)
                     }
                 }
-                .opacity(declined ? 0.7 : 1)
+                .opacity(declined ? 0.45 : 1)
                 .contentShape(RoundedRectangle(cornerRadius: 5, style: .continuous))
         }
         .buttonStyle(.plain)

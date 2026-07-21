@@ -1,57 +1,42 @@
 import SwiftUI
 
+/// Form-row RSVP control: menu picker on the right when editable, plain value when not.
 struct RSVPPicker: View {
     let current: RSVPStatus
-    let isBusy: Bool
+    var isEditable: Bool = true
+    var isBusy: Bool = false
     let onSelect: (RSVPStatus) -> Void
 
     private let options: [RSVPStatus] = [.accepted, .tentative, .declined]
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text("Going?")
-                .font(.subheadline.weight(.semibold))
-
-            HStack(spacing: 8) {
-                ForEach(options, id: \.self) { status in
-                    Button {
-                        onSelect(status)
-                    } label: {
-                        Text(status.title)
-                            .font(.subheadline.weight(.semibold))
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 10)
-                            .background(background(for: status), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-                            .foregroundStyle(foreground(for: status))
-                    }
-                    .buttonStyle(.plain)
-                    .disabled(isBusy)
+        if isEditable {
+            Picker("Going", selection: selection) {
+                ForEach(pickerOptions, id: \.self) { status in
+                    Text(status.title).tag(status)
                 }
             }
+            .disabled(isBusy)
+        } else {
+            LabeledContent("Going") {
+                Text(current.title)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.trailing)
+            }
         }
     }
 
-    private func background(for status: RSVPStatus) -> Color {
-        if current == status {
-            switch status {
-            case .accepted: return Color.green.opacity(0.2)
-            case .declined: return Color.red.opacity(0.18)
-            case .tentative: return Color.orange.opacity(0.2)
-            default: return Color.accentColor.opacity(0.15)
-            }
+    private var pickerOptions: [RSVPStatus] {
+        if options.contains(current) {
+            return options
         }
-        return Color(.secondarySystemFill)
+        return [current] + options
     }
 
-    private func foreground(for status: RSVPStatus) -> Color {
-        if current == status {
-            switch status {
-            case .accepted: return .green
-            case .declined: return .red
-            case .tentative: return .orange
-            default: return .accentColor
-            }
-        }
-        return .primary
+    private var selection: Binding<RSVPStatus> {
+        Binding(
+            get: { current },
+            set: { onSelect($0) }
+        )
     }
 }

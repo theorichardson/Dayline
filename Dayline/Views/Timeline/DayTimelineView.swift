@@ -42,15 +42,30 @@ struct DayTimelineContent: View {
     }
 
     private var timeGutter: some View {
-        VStack(spacing: 0) {
-            ForEach(0..<TimelineMetrics.hourCount, id: \.self) { hour in
-                Text(hourLabel(hour))
-                    .font(.caption2.monospacedDigit())
-                    .foregroundStyle(.secondary)
+        ZStack(alignment: .topLeading) {
+            VStack(spacing: 0) {
+                ForEach(0..<TimelineMetrics.hourCount, id: \.self) { hour in
+                    Group {
+                        if shouldHideHourLabel(hour) {
+                            Color.clear
+                        } else {
+                            Text(hourLabel(hour))
+                                .font(.caption2.monospacedDigit())
+                                .foregroundStyle(.secondary)
+                        }
+                    }
                     .frame(maxWidth: .infinity, alignment: .trailing)
                     .padding(.trailing, 8)
                     .offset(y: -7)
                     .frame(height: hourHeight, alignment: .top)
+                }
+            }
+
+            if let draft {
+                draftTimeBadge(for: draft.startDate, minute: draft.startMinute)
+                    .animation(.interactiveSpring(response: 0.25, dampingFraction: 0.86), value: draft.startMinute)
+                draftTimeBadge(for: draft.endDate, minute: draft.endMinute)
+                    .animation(.interactiveSpring(response: 0.25, dampingFraction: 0.86), value: draft.endMinute)
             }
         }
         .allowsHitTesting(false)
@@ -93,9 +108,6 @@ struct DayTimelineContent: View {
             let gap = TimelineMetrics.eventGap
             let y = (draft.startMinute / 60) * hourHeight + gap / 2
             let height = max(((draft.endMinute - draft.startMinute) / 60) * hourHeight - gap, 14)
-            let startText = draft.startDate.formatted(.dateTime.hour().minute())
-            let endText = draft.endDate.formatted(.dateTime.hour().minute())
-
             RoundedRectangle(cornerRadius: 5, style: .continuous)
                 .fill(Color.accentColor.opacity(0.28))
                 .overlay(
@@ -103,16 +115,13 @@ struct DayTimelineContent: View {
                         .strokeBorder(Color.accentColor, lineWidth: 1.5)
                 )
                 .overlay(alignment: .topLeading) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("(No title)")
-                            .font(.caption.weight(.semibold))
-                        Text("\(startText) – \(endText)")
-                            .font(.caption2)
-                            .foregroundStyle(Color.accentColor.opacity(0.9))
-                    }
-                    .foregroundStyle(Color.accentColor)
-                    .padding(6)
+                    Text("(No title)")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(Color.accentColor)
+                        .padding(6)
+                        .lineLimit(1)
                 }
+                .clipShape(RoundedRectangle(cornerRadius: 5, style: .continuous))
                 .overlay(alignment: .bottom) {
                     Capsule()
                         .fill(Color.accentColor)
@@ -123,6 +132,28 @@ struct DayTimelineContent: View {
                 .frame(height: height, alignment: .top)
                 .offset(y: y)
                 .allowsHitTesting(false)
+        }
+    }
+
+    private func draftTimeBadge(for date: Date, minute: CGFloat) -> some View {
+        Text(date.formatted(.dateTime.hour(.defaultDigits(amPM: .omitted)).minute()))
+            .font(.caption2.monospacedDigit().weight(.semibold))
+            .foregroundStyle(Color.accentColor)
+            .frame(maxWidth: .infinity, alignment: .trailing)
+            .padding(.trailing, 8)
+            .offset(y: gutterLabelOffset(for: minute))
+    }
+
+    private func gutterLabelOffset(for minute: CGFloat) -> CGFloat {
+        (minute / 60) * hourHeight - 7
+    }
+
+    private func shouldHideHourLabel(_ hour: Int) -> Bool {
+        guard let draft else { return false }
+        let hourOffset = gutterLabelOffset(for: CGFloat(hour * 60))
+        let threshold: CGFloat = 14
+        return [draft.startMinute, draft.endMinute].contains { minute in
+            abs(gutterLabelOffset(for: minute) - hourOffset) < threshold
         }
     }
 

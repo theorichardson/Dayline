@@ -5,6 +5,7 @@ struct CreateEventSheet: View {
     let initialDraft: EventDraft
 
     @EnvironmentObject private var calendarStore: CalendarStore
+    @AppStorage("dayline.lastChosenCalendarID") private var lastChosenCalendarID = ""
 
     @State private var working: EventDraft
     @State private var title: String = ""
@@ -144,6 +145,10 @@ struct CreateEventSheet: View {
 
     private var preferredCalendarID: String? {
         let calendars = calendarStore.writableCalendars
+        if !lastChosenCalendarID.isEmpty,
+           calendars.contains(where: { $0.id == lastChosenCalendarID }) {
+            return lastChosenCalendarID
+        }
         if let google = calendars.first(where: {
             $0.sourceName.localizedCaseInsensitiveContains("google")
                 || $0.sourceName.localizedCaseInsensitiveContains("gmail")
@@ -206,17 +211,21 @@ struct CreateEventSheet: View {
         defer { isSaving = false }
 
         do {
+            let savedCalendarID = calendarID ?? preferredCalendarID
             _ = try calendarStore.createEvent(
                 title: title,
                 startDate: working.startDate,
                 endDate: working.endDate,
                 isAllDay: working.isAllDay,
-                calendarIdentifier: calendarID,
+                calendarIdentifier: savedCalendarID,
                 location: location.isEmpty ? nil : location,
                 notes: notes.isEmpty ? nil : notes,
                 daylineColor: daylineColor,
                 alerts: alerts
             )
+            if let savedCalendarID {
+                lastChosenCalendarID = savedCalendarID
+            }
             draftSession.clear()
         } catch {
             errorMessage = error.localizedDescription

@@ -89,11 +89,22 @@ struct MonthCalendarView: View {
 enum MonthGridMetrics {
     static let dayNumberSize: CGFloat = 32
     static let stripeHeight: CGFloat = 5
+    /// Max pill width when showing `maxEventStripes` colors.
     static let stripeWidth: CGFloat = 22
     static let rowHeight: CGFloat = 44
     static let rowSpacing: CGFloat = 2
     static let gridHeight: CGFloat = 6 * rowHeight + 5 * rowSpacing
     static let maxEventStripes = 4
+
+    /// Width grows with count: 1 event → circle, more → longer multi-color capsule.
+    static func stripeContentWidth(forCount count: Int) -> CGFloat {
+        let n = min(max(count, 0), maxEventStripes)
+        guard n > 0 else { return 0 }
+        if n == 1 { return stripeHeight }
+        if n >= maxEventStripes { return stripeWidth }
+        let t = CGFloat(n - 1) / CGFloat(maxEventStripes - 1)
+        return stripeHeight + (stripeWidth - stripeHeight) * t
+    }
 }
 
 /// Vertical month pager — UIPageViewController so months track the finger like day paging.
@@ -365,13 +376,15 @@ private struct MonthGridPage: View {
     }
 }
 
-/// Apple Calendar stacked/compact indicator: a tiny capsule of event-colored stripes.
+/// Compact month indicator: one event is a circle; more events stretch into equal color stripes.
 private struct DayEventStripePill: View {
     @Environment(\.colorScheme) private var colorScheme
 
     let colors: [Color]
 
     var body: some View {
+        let contentWidth = MonthGridMetrics.stripeContentWidth(forCount: colors.count)
+
         Group {
             if colors.isEmpty {
                 Color.clear
@@ -381,10 +394,11 @@ private struct DayEventStripePill: View {
                         color.eventDisplayColor(for: colorScheme)
                     }
                 }
-                .frame(width: MonthGridMetrics.stripeWidth, height: MonthGridMetrics.stripeHeight)
+                .frame(width: contentWidth, height: MonthGridMetrics.stripeHeight)
                 .clipShape(Capsule())
             }
         }
+        // Fixed slot so day cells stay aligned; pill is centered when shorter.
         .frame(width: MonthGridMetrics.stripeWidth, height: MonthGridMetrics.stripeHeight)
     }
 }

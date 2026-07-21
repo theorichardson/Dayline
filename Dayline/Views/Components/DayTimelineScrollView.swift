@@ -149,7 +149,7 @@ struct DayTimelineScrollView: UIViewRepresentable {
 
             case .changed:
                 guard isCreating, let start = createStart, let host = hostingController?.view else { return }
-                let endMinute = max(Self.snap(gesture.location(in: host).y), minute(from: start) + 30)
+                let endMinute = max(Self.snap(gesture.location(in: host).y), minute(from: start) + 15)
                 resizeDraft(endMinute: endMinute)
 
             case .ended, .cancelled, .failed:
@@ -170,7 +170,7 @@ struct DayTimelineScrollView: UIViewRepresentable {
             guard var draft = parent.draft else { return }
             let dayStart = Calendar.current.startOfDay(for: parent.day)
             let startMinute = minute(from: draft.startDate)
-            let end = min(max(endMinute, startMinute + 30), 24 * 60)
+            let end = min(max(endMinute, startMinute + 15), 24 * 60)
             guard let endDate = Calendar.current.date(byAdding: .minute, value: Int(end), to: dayStart) else { return }
             draft = draft.updating(endDate: endDate)
             parent.draft = draft
@@ -201,10 +201,10 @@ struct DayTimelineScrollView: UIViewRepresentable {
             gesture.isEnabled = true
         }
 
-        /// Snap to the nearest hour or half-hour mark.
+        /// Snap to the nearest 15-minute mark.
         static func snap(_ y: CGFloat) -> CGFloat {
             let raw = max(0, min(y / TimelineMetrics.hourHeight * 60, CGFloat(24 * 60)))
-            return (raw / 30).rounded() * 30
+            return (raw / 15).rounded() * 15
         }
 
         func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {

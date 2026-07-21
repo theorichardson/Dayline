@@ -190,7 +190,7 @@ struct UpcomingWidgetView: View {
                     .strokeBorder(color, lineWidth: 1.5)
             }
         }
-        .opacity(declined ? 0.7 : 1)
+        .opacity(declined ? 0.45 : 1)
     }
 
     private var emptyMessage: some View {

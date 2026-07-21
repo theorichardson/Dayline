@@ -7,6 +7,7 @@ struct EventDetailSheet: View {
     @EnvironmentObject private var googleCalendar: GoogleCalendarService
     @Environment(\.dismiss) private var dismiss
 
+    @State private var isEditing = false
     @State private var title: String
     @State private var location: String
     @State private var notes: String
@@ -46,40 +47,46 @@ struct EventDetailSheet: View {
     var body: some View {
         NavigationStack {
             Form {
-                if canEdit {
+                if isEditing {
                     editDetailsSection
                     calendarSection
-                } else {
-                    readOnlyDetailsSection
-                }
 
-                Section("Color") {
-                    EventColorPicker(
-                        selection: $daylineColor,
-                        calendarColor: selectedCalendarColor
+                    Section("Color") {
+                        EventColorPicker(
+                            selection: $daylineColor,
+                            calendarColor: selectedCalendarColor
+                        )
+                        .listRowInsets(EdgeInsets(top: 10, leading: 16, bottom: 10, trailing: 16))
+                    }
+
+                    EventAlertPicker(
+                        alerts: $alerts,
+                        isAllDay: isAllDay,
+                        isEditable: true
                     )
-                    .listRowInsets(EdgeInsets(top: 10, leading: 16, bottom: 10, trailing: 16))
-                }
 
-                EventAlertPicker(
-                    alerts: $alerts,
-                    isAllDay: isAllDay,
-                    isEditable: canEdit
-                )
-
-                if canEdit {
                     Section {
                         TextField("Location", text: $location)
                         TextField("Notes", text: $notes, axis: .vertical)
                             .lineLimit(3...6)
                     }
-                } else if let location = event.location, !location.isEmpty {
-                    Section {
-                        LabeledContent("Location") {
-                            Text(location)
-                                .multilineTextAlignment(.trailing)
+                } else {
+                    readOnlyDetailsSection
+
+                    if let location = event.location, !location.isEmpty {
+                        Section {
+                            LabeledContent("Location") {
+                                Text(location)
+                                    .multilineTextAlignment(.trailing)
+                            }
                         }
                     }
+
+                    EventAlertPicker(
+                        alerts: .constant(event.alerts),
+                        isAllDay: event.isAllDay,
+                        isEditable: false
+                    )
                 }
 
                 if event.canRSVP {
@@ -94,7 +101,7 @@ struct EventDetailSheet: View {
                     }
                 }
 
-                if !canEdit, let notes = event.notes, !notes.isEmpty {
+                if !isEditing, let notes = event.notes, !notes.isEmpty {
                     Section("Notes") {
                         Text(notes)
                     }
@@ -108,12 +115,12 @@ struct EventDetailSheet: View {
                     }
                 }
             }
-            .navigationTitle(canEdit ? "Edit Event" : event.title)
+            .navigationTitle(isEditing ? "Edit Event" : event.title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                if canEdit {
+                if isEditing {
                     ToolbarItem(placement: .cancellationAction) {
-                        Button("Cancel") { dismiss() }
+                        Button("Cancel") { cancelEditing() }
                     }
                     ToolbarItem(placement: .confirmationAction) {
                         Button("Save") {
@@ -123,12 +130,22 @@ struct EventDetailSheet: View {
                         .disabled(isSaving || !isDirty)
                     }
                 } else {
-                    ToolbarItem(placement: .confirmationAction) {
-                        Button("Done") { dismiss() }
+                    if canEdit {
+                        ToolbarItem(placement: .cancellationAction) {
+                            Button("Done") { dismiss() }
+                        }
+                        ToolbarItem(placement: .confirmationAction) {
+                            Button("Edit") { isEditing = true }
+                        }
+                    } else {
+                        ToolbarItem(placement: .confirmationAction) {
+                            Button("Done") { dismiss() }
+                        }
                     }
                 }
             }
             .onChange(of: daylineColor) { _, newValue in
+                guard isEditing else { return }
                 calendarStore.updateDaylineColor(for: event, color: newValue)
             }
             .onChange(of: startDate) { _, newStart in
@@ -217,7 +234,7 @@ struct EventDetailSheet: View {
             LabeledContent("Calendar") {
                 HStack(spacing: 8) {
                     Circle()
-                        .fill(daylineColor?.color ?? event.calendarColor)
+                        .fill(event.displayColor)
                         .frame(width: 8, height: 8)
                     Text(event.calendarTitle)
                 }
@@ -228,46 +245,52 @@ struct EventDetailSheet: View {
     @ViewBuilder
     private var rsvpSection: some View {
         Section {
-            RSVPPicker(current: myStatus, isBusy: isUpdatingRSVP) { status in
+            RSVPPicker(
+                current: myStatus,
+                isEditable: isEditing,
+                isBusy: isUpdatingRSVP
+            ) { status in
                 Task { await respond(status) }
             }
 
-            if !GoogleAuthConfig.isConfigured {
-                Text("Add a Google OAuth iOS client ID in GoogleAuthConfig.swift to enable RSVP sync.")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-            } else if !googleCalendar.isSignedIn {
-                Button("Sign in with Google to RSVP") {
-                    Task {
-                        do {
-                            try await googleCalendar.addAccount()
-                        } catch {
-                            rsvpMessage = error.localizedDescription
+            if isEditing {
+                if !GoogleAuthConfig.isConfigured {
+                    Text("Add a Google OAuth iOS client ID in GoogleAuthConfig.swift to enable RSVP sync.")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                } else if !googleCalendar.isSignedIn {
+                    Button("Sign in with Google to RSVP") {
+                        Task {
+                            do {
+                                try await googleCalendar.addAccount()
+                            } catch {
+                                rsvpMessage = error.localizedDescription
+                            }
+                        }
+                    }
+                } else if let owner = event.googleAccountEmail,
+                          !googleCalendar.accounts.contains(where: {
+                              $0.email.lowercased() == owner.lowercased()
+                          }) {
+                    Text("This invite belongs to \(owner). Add that Google account to RSVP.")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                    Button("Add Google account…") {
+                        Task {
+                            do {
+                                try await googleCalendar.addAccount()
+                            } catch {
+                                rsvpMessage = error.localizedDescription
+                            }
                         }
                     }
                 }
-            } else if let owner = event.googleAccountEmail,
-                      !googleCalendar.accounts.contains(where: {
-                          $0.email.lowercased() == owner.lowercased()
-                      }) {
-                Text("This invite belongs to \(owner). Add that Google account to RSVP.")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-                Button("Add Google account…") {
-                    Task {
-                        do {
-                            try await googleCalendar.addAccount()
-                        } catch {
-                            rsvpMessage = error.localizedDescription
-                        }
-                    }
-                }
-            }
 
-            if let rsvpMessage {
-                Text(rsvpMessage)
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
+                if let rsvpMessage {
+                    Text(rsvpMessage)
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
             }
         }
     }
@@ -328,6 +351,29 @@ struct EventDetailSheet: View {
             isCurrentUser: true,
             isOrganizer: attendee.isOrganizer
         )
+    }
+
+    private func cancelEditing() {
+        isEditing = false
+        if daylineColor != event.daylineColor {
+            calendarStore.updateDaylineColor(for: event, color: event.daylineColor)
+        }
+        resetFromEvent()
+        errorMessage = nil
+    }
+
+    private func resetFromEvent() {
+        title = event.title == "(No title)" ? "" : event.title
+        location = event.location ?? ""
+        notes = event.notes ?? ""
+        calendarID = event.calendarIdentifier
+        startDate = event.startDate
+        endDate = Self.editorEndDate(for: event)
+        isAllDay = event.isAllDay
+        daylineColor = event.daylineColor
+        alerts = event.alerts
+        savedTimedStart = nil
+        savedTimedEnd = nil
     }
 
     private func setAllDay(_ allDay: Bool) {

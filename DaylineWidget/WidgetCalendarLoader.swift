@@ -59,9 +59,6 @@ enum WidgetCalendarLoader {
         let predicate = store.predicateForEvents(withStart: start, end: dayEnd, calendars: nil)
         let events = store.events(matching: predicate)
             .filter { event in
-                if participationStyle(for: event) == .declined {
-                    return false
-                }
                 // All-day ends are exclusive — EventKit still returns them on that end day.
                 if event.isAllDay, event.endDate <= dayStart {
                     return false
