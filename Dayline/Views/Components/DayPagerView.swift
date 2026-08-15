@@ -22,6 +22,7 @@ struct DayPagerView<Page: View>: UIViewControllerRepresentable {
         pager.dataSource = context.coordinator
         pager.delegate = context.coordinator
         pager.view.backgroundColor = .clear
+        pager.view.clipsToBounds = true
 
         DispatchQueue.main.async {
             if let pageScroll = pager.view.subviews.compactMap({ $0 as? UIScrollView }).first {
@@ -54,19 +55,18 @@ struct DayPagerView<Page: View>: UIViewControllerRepresentable {
             return
         }
 
+        let visibleDay = (pager.viewControllers?.first as? DayHostingController<Page>)?.day
+            ?? context.coordinator.displayedDay
         let direction: UIPageViewController.NavigationDirection =
-            day > context.coordinator.displayedDay ? .forward : .reverse
+            day > visibleDay ? .forward : .reverse
         context.coordinator.displayedDay = day
 
-        // Apply immediately so month-grid taps aren't waiting on the next run-loop turn.
-        CATransaction.begin()
-        CATransaction.setDisableActions(true)
-        pager.setViewControllers(
-            [context.coordinator.controller(for: day)],
-            direction: direction,
-            animated: false
+        let destination = context.coordinator.controller(for: day, retaining: [visibleDay])
+        context.coordinator.animateProgrammaticChange(
+            on: pager,
+            to: destination,
+            direction: direction
         )
-        CATransaction.commit()
     }
 
     final class Coordinator: NSObject, UIPageViewControllerDataSource, UIPageViewControllerDelegate {
@@ -74,13 +74,14 @@ struct DayPagerView<Page: View>: UIViewControllerRepresentable {
         var displayedDay: Date
         var isUserTransitioning = false
         private var cache: [Date: DayHostingController<Page>] = [:]
+        private var pageChangeGeneration = 0
 
         init(parent: DayPagerView) {
             self.parent = parent
             self.displayedDay = Calendar.current.startOfDay(for: parent.selectedDay)
         }
 
-        func controller(for day: Date) -> DayHostingController<Page> {
+        func controller(for day: Date, retaining extras: [Date] = []) -> DayHostingController<Page> {
             let key = Calendar.current.startOfDay(for: day)
             if let cached = cache[key] {
                 // Keep the existing controller; its SwiftUI tree observes stores itself.
@@ -89,13 +90,56 @@ struct DayPagerView<Page: View>: UIViewControllerRepresentable {
             }
             let host = DayHostingController(day: key, rootView: parent.pageContent(key))
             cache[key] = host
-            pruneCache(around: key)
+            pruneCache(around: key, retaining: extras)
             return host
         }
 
-        private func pruneCache(around day: Date) {
+        func animateProgrammaticChange(
+            on pager: UIPageViewController,
+            to destination: DayHostingController<Page>,
+            direction: UIPageViewController.NavigationDirection
+        ) {
+            pageChangeGeneration += 1
+            let generation = pageChangeGeneration
+            let settleDay = destination.day
+
+            if UIAccessibility.isReduceMotionEnabled {
+                CATransaction.begin()
+                CATransaction.setDisableActions(true)
+                pager.setViewControllers([destination], direction: direction, animated: false)
+                CATransaction.commit()
+                pruneCache(around: settleDay)
+                return
+            }
+
+            let fromView = pager.viewControllers?.first?.view
+            let toView = destination.view
+            // Incoming page starts slightly wide so the spring settle reads as a stretch.
+            toView?.transform = CGAffineTransform(scaleX: 1.05, y: 1)
+
+            UIView.animate(
+                springDuration: 0.28,
+                bounce: 0.2,
+                initialSpringVelocity: 0.55,
+                options: [.allowUserInteraction, .beginFromCurrentState]
+            ) {
+                pager.setViewControllers([destination], direction: direction, animated: true) { _ in
+                    guard self.pageChangeGeneration == generation else { return }
+                    fromView?.transform = .identity
+                    toView?.transform = .identity
+                    self.pruneCache(around: settleDay)
+                }
+                fromView?.transform = CGAffineTransform(scaleX: 0.97, y: 1)
+                toView?.transform = .identity
+            }
+        }
+
+        private func pruneCache(around day: Date, retaining extras: [Date] = []) {
             let calendar = Calendar.current
-            let keep = Set((-2...2).compactMap { calendar.date(byAdding: .day, value: $0, to: day) })
+            var keep = Set((-2...2).compactMap { calendar.date(byAdding: .day, value: $0, to: day) })
+            for extra in extras {
+                keep.insert(calendar.startOfDay(for: extra))
+            }
             cache = cache.filter { keep.contains($0.key) }
         }
 

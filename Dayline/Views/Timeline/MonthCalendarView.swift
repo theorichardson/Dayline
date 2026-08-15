@@ -19,7 +19,7 @@ struct MonthCalendarView: View {
             MonthPagerView(
                 displayedMonth: $displayedMonth,
                 selectedDay: selectedDay,
-                eventColorsByDay: eventColorsByDay,
+                calendarStore: calendarStore,
                 onMonthPreview: onMonthPreview,
                 onSelectDay: onSelectDay
             )
@@ -33,28 +33,6 @@ struct MonthCalendarView: View {
         .onAppear {
             calendarStore.retainMonth(displayedMonth)
         }
-    }
-
-    /// Per-day event colors for stacked month indicators (chronological, capped).
-    private var eventColorsByDay: [Date: [Color]] {
-        let calendar = Calendar.current
-        var result: [Date: [Color]] = [:]
-        for offset in -1...1 {
-            guard let month = calendar.date(byAdding: .month, value: offset, to: displayedMonth) else {
-                continue
-            }
-            for day in CalendarStore.daysInMonthGrid(for: month) {
-                let key = calendar.startOfDay(for: day)
-                guard result[key] == nil else { continue }
-                let colors = calendarStore.events(for: key)
-                    .prefix(MonthGridMetrics.maxEventStripes)
-                    .map(\.displayColor)
-                if !colors.isEmpty {
-                    result[key] = Array(colors)
-                }
-            }
-        }
-        return result
     }
 
     private var weekdayHeader: some View {
@@ -107,11 +85,20 @@ enum MonthGridMetrics {
     }
 }
 
+/// Shared so the hosted month grid can animate selection without rebuilding the page.
+private final class MonthDaySelection: ObservableObject {
+    @Published var day: Date
+
+    init(day: Date) {
+        self.day = Calendar.current.startOfDay(for: day)
+    }
+}
+
 /// Vertical month pager — UIPageViewController so months track the finger like day paging.
 private struct MonthPagerView: UIViewControllerRepresentable {
     @Binding var displayedMonth: Date
     var selectedDay: Date
-    var eventColorsByDay: [Date: [Color]]
+    var calendarStore: CalendarStore
     var onMonthPreview: ((Date) -> Void)?
     var onSelectDay: (Date) -> Void
 
@@ -150,12 +137,29 @@ private struct MonthPagerView: UIViewControllerRepresentable {
 
     func updateUIViewController(_ pager: UIPageViewController, context: Context) {
         context.coordinator.parent = self
+
+        let previousSelected = context.coordinator.selection.day
+        if !Calendar.current.isDate(previousSelected, inSameDayAs: selectedDay) {
+            let coordinator = context.coordinator
+            let newDay = selectedDay
+            let reduceMotion = UIAccessibility.isReduceMotionEnabled
+            DispatchQueue.main.async {
+                guard !Calendar.current.isDate(coordinator.selection.day, inSameDayAs: newDay) else {
+                    return
+                }
+                if reduceMotion {
+                    coordinator.selection.day = newDay
+                } else {
+                    withAnimation(.spring(duration: 0.28, bounce: 0.22)) {
+                        coordinator.selection.day = newDay
+                    }
+                }
+            }
+        }
+
         let month = CalendarStore.startOfMonth(for: displayedMonth)
 
         if context.coordinator.currentMonth == month {
-            if let host = pager.viewControllers?.first as? MonthHostingController {
-                host.rootView = context.coordinator.page(for: month)
-            }
             return
         }
 
@@ -179,11 +183,13 @@ private struct MonthPagerView: UIViewControllerRepresentable {
         var parent: MonthPagerView
         var currentMonth: Date
         var isUserTransitioning = false
+        let selection: MonthDaySelection
         private var cache: [Date: MonthHostingController] = [:]
 
         init(parent: MonthPagerView) {
             self.parent = parent
             self.currentMonth = CalendarStore.startOfMonth(for: parent.displayedMonth)
+            self.selection = MonthDaySelection(day: parent.selectedDay)
         }
 
         func hasCached(_ month: Date) -> Bool {
@@ -192,9 +198,9 @@ private struct MonthPagerView: UIViewControllerRepresentable {
 
         func page(for month: Date) -> MonthGridPage {
             MonthGridPage(
+                selection: selection,
+                calendarStore: parent.calendarStore,
                 month: month,
-                selectedDay: parent.selectedDay,
-                eventColorsByDay: parent.eventColorsByDay,
                 onSelectDay: { [weak self] day in
                     self?.parent.onSelectDay(day)
                 }
@@ -204,7 +210,6 @@ private struct MonthPagerView: UIViewControllerRepresentable {
         func controller(for month: Date) -> MonthHostingController {
             let key = CalendarStore.startOfMonth(for: month)
             if let cached = cache[key] {
-                cached.rootView = page(for: key)
                 return cached
             }
             let host = MonthHostingController(month: key, rootView: page(for: key))
@@ -291,9 +296,11 @@ private final class MonthHostingController: UIHostingController<MonthGridPage> {
 }
 
 private struct MonthGridPage: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @ObservedObject var selection: MonthDaySelection
+    @ObservedObject var calendarStore: CalendarStore
+
     let month: Date
-    let selectedDay: Date
-    let eventColorsByDay: [Date: [Color]]
     let onSelectDay: (Date) -> Void
 
     var body: some View {
@@ -319,13 +326,25 @@ private struct MonthGridPage: View {
         let calendar = Calendar.current
         let dayStart = calendar.startOfDay(for: day)
         let inDisplayedMonth = calendar.isDate(day, equalTo: month, toGranularity: .month)
-        let isSelected = calendar.isDate(day, inSameDayAs: selectedDay)
+        let isSelected = calendar.isDate(day, inSameDayAs: selection.day)
         let isToday = calendar.isDateInToday(day)
         let isWeekend = calendar.isDateInWeekend(day)
         let dayNumber = calendar.component(.day, from: day)
-        let stripes = eventColorsByDay[dayStart] ?? []
+        let stripes = Array(
+            calendarStore.events(for: dayStart)
+                .prefix(MonthGridMetrics.maxEventStripes)
+                .map(\.displayColor)
+        )
 
         return Button {
+            let start = calendar.startOfDay(for: day)
+            if reduceMotion {
+                selection.day = start
+            } else {
+                withAnimation(.spring(duration: 0.28, bounce: 0.22)) {
+                    selection.day = start
+                }
+            }
             onSelectDay(day)
         } label: {
             VStack(spacing: 2) {
@@ -339,11 +358,11 @@ private struct MonthGridPage: View {
                     ))
                     .frame(width: MonthGridMetrics.dayNumberSize, height: MonthGridMetrics.dayNumberSize)
                     .background {
-                        if isSelected {
-                            Circle()
-                                .fill(Color.accentColor)
-                        }
+                        Circle()
+                            .fill(Color.accentColor)
+                            .scaleEffect(isSelected ? 1 : 0.001)
                     }
+                    .animation(daySelectionAnimation(isSelected: isSelected), value: isSelected)
 
                 DayEventStripePill(colors: stripes)
                     .opacity(inDisplayedMonth ? 1 : 0.4)
@@ -354,6 +373,14 @@ private struct MonthGridPage: View {
         .buttonStyle(.plain)
         .accessibilityLabel(accessibilityLabel(for: day, eventCount: stripes.count))
         .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+
+    /// Expand with a little overshoot; shrink a hair faster so the handoff reads as a pop.
+    private func daySelectionAnimation(isSelected: Bool) -> Animation? {
+        if reduceMotion { return nil }
+        return isSelected
+            ? .spring(duration: 0.28, bounce: 0.22)
+            : .spring(duration: 0.2, bounce: 0)
     }
 
     private func accessibilityLabel(for day: Date, eventCount: Int) -> String {
