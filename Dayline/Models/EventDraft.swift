@@ -1,6 +1,11 @@
 import Foundation
 
 struct EventDraft: Identifiable, Hashable {
+    /// Default duration for new timed events (Apple Calendar–style).
+    static let defaultDuration: TimeInterval = 60 * 60
+    /// Matches timeline snap and CalendarStore minimums.
+    static let minimumDuration: TimeInterval = 15 * 60
+
     let id: UUID
     let day: Date
     var startDate: Date
@@ -26,22 +31,22 @@ struct EventDraft: Identifiable, Hashable {
             self.endDate = max(end, start)
         } else {
             self.startDate = startDate
-            self.endDate = max(endDate, startDate.addingTimeInterval(30 * 60))
+            self.endDate = max(endDate, startDate.addingTimeInterval(Self.minimumDuration))
         }
     }
 
-    /// Default Google Calendar–style duration.
-    static func thirtyMinutes(day: Date, startingAt startDate: Date) -> EventDraft {
+    /// Timed draft with the default one-hour duration.
+    static func oneHour(day: Date, startingAt startDate: Date) -> EventDraft {
         EventDraft(
             day: day,
             startDate: startDate,
-            endDate: startDate.addingTimeInterval(30 * 60)
+            endDate: startDate.addingTimeInterval(defaultDuration)
         )
     }
 
     /// Apple Calendar–style draft for the selected day (no timeline slot required).
     static func defaultForDay(_ day: Date, referenceNow: Date = .now) -> EventDraft {
-        .thirtyMinutes(day: day, startingAt: defaultStart(for: day, referenceNow: referenceNow))
+        .oneHour(day: day, startingAt: defaultStart(for: day, referenceNow: referenceNow))
     }
 
     /// Next half-hour boundary on `day`, matching timeline snap behavior.
@@ -68,8 +73,8 @@ struct EventDraft: Identifiable, Hashable {
     private static func snapUpToHalfHour(_ date: Date, on dayStart: Date) -> Date {
         let minutes = date.timeIntervalSince(dayStart) / 60
         let snapped = (minutes / 30).rounded(.up) * 30
-        // Leave room for a 30-minute default duration within the day.
-        let clamped = min(max(snapped, 0), Double(24 * 60 - 30))
+        // Leave room for the default one-hour duration within the day.
+        let clamped = min(max(snapped, 0), Double(24 * 60) - defaultDuration / 60)
         return dayStart.addingTimeInterval(clamped * 60)
     }
 

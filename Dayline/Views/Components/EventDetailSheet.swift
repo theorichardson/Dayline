@@ -24,6 +24,8 @@ struct EventDetailSheet: View {
     @State private var errorMessage: String?
     @State private var savedTimedStart: Date?
     @State private var savedTimedEnd: Date?
+    /// Until the user edits Ends, changing Starts keeps the current duration.
+    @State private var hasUserAdjustedEnd = false
 
     init(event: CalendarEvent) {
         self.event = event
@@ -148,13 +150,6 @@ struct EventDetailSheet: View {
                 guard isEditing else { return }
                 calendarStore.updateDaylineColor(for: event, color: newValue)
             }
-            .onChange(of: startDate) { _, newStart in
-                if endDate < newStart {
-                    endDate = isAllDay
-                        ? Calendar.current.startOfDay(for: newStart)
-                        : newStart.addingTimeInterval(30 * 60)
-                }
-            }
         }
     }
 
@@ -168,13 +163,12 @@ struct EventDetailSheet: View {
 
             DatePicker(
                 "Starts",
-                selection: $startDate,
+                selection: startDateBinding,
                 displayedComponents: datePickerComponents
             )
             DatePicker(
                 "Ends",
-                selection: $endDate,
-                in: startDate...,
+                selection: endDateBinding,
                 displayedComponents: datePickerComponents
             )
         }
@@ -221,14 +215,25 @@ struct EventDetailSheet: View {
 
     private var readOnlyDetailsSection: some View {
         Section {
-            LabeledContent("Day") {
-                Text(dayLabel)
-                    .multilineTextAlignment(.trailing)
-            }
+            if event.isAllDay {
+                LabeledContent("Starts") {
+                    Text(allDayDateLabel(event.startDate))
+                        .multilineTextAlignment(.trailing)
+                }
+                LabeledContent("Ends") {
+                    Text(allDayDateLabel(event.inclusiveAllDayEndDate()))
+                        .multilineTextAlignment(.trailing)
+                }
+            } else {
+                LabeledContent("Day") {
+                    Text(dayLabel)
+                        .multilineTextAlignment(.trailing)
+                }
 
-            LabeledContent("Time") {
-                Text(timeLabel)
-                    .multilineTextAlignment(.trailing)
+                LabeledContent("Time") {
+                    Text(timeLabel)
+                        .multilineTextAlignment(.trailing)
+                }
             }
 
             LabeledContent("Calendar") {
@@ -299,11 +304,67 @@ struct EventDetailSheet: View {
         isAllDay ? [.date] : [.date, .hourAndMinute]
     }
 
+    private var startDateBinding: Binding<Date> {
+        Binding(
+            get: { startDate },
+            set: { newStart in
+                applyMovedStart(newStart, preservingDuration: !hasUserAdjustedEnd)
+            }
+        )
+    }
+
+    private var endDateBinding: Binding<Date> {
+        Binding(
+            get: { endDate },
+            set: { newEnd in
+                hasUserAdjustedEnd = true
+                if isAllDay {
+                    let calendar = Calendar.current
+                    endDate = max(calendar.startOfDay(for: newEnd), calendar.startOfDay(for: startDate))
+                } else {
+                    endDate = max(newEnd, startDate.addingTimeInterval(EventDraft.minimumDuration))
+                }
+            }
+        )
+    }
+
     private var allDayBinding: Binding<Bool> {
         Binding(
             get: { isAllDay },
             set: { setAllDay($0) }
         )
+    }
+
+    /// Move start (and end when linked) in one update so Ends never briefly precedes Starts.
+    private func applyMovedStart(_ newStart: Date, preservingDuration: Bool) {
+        let calendar = Calendar.current
+        if isAllDay {
+            let start = calendar.startOfDay(for: newStart)
+            let daySpan = calendar.dateComponents(
+                [.day],
+                from: calendar.startOfDay(for: startDate),
+                to: calendar.startOfDay(for: endDate)
+            ).day ?? 0
+            startDate = start
+            endDate = preservingDuration
+                ? (calendar.date(byAdding: .day, value: daySpan, to: start) ?? start)
+                : max(calendar.startOfDay(for: endDate), start)
+            return
+        }
+
+        if preservingDuration {
+            let duration = max(endDate.timeIntervalSince(startDate), EventDraft.minimumDuration)
+            startDate = newStart
+            endDate = newStart.addingTimeInterval(duration)
+            return
+        }
+
+        if endDate < newStart {
+            startDate = newStart
+            endDate = newStart.addingTimeInterval(EventDraft.defaultDuration)
+        } else {
+            startDate = newStart
+        }
     }
 
     private var selectedCalendarColor: Color {
@@ -374,6 +435,7 @@ struct EventDetailSheet: View {
         alerts = event.alerts
         savedTimedStart = nil
         savedTimedEnd = nil
+        hasUserAdjustedEnd = false
     }
 
     private func setAllDay(_ allDay: Bool) {
@@ -403,11 +465,11 @@ struct EventDetailSheet: View {
             restoredStart = calendar.date(byAdding: startTime, to: startDay)
                 ?? startDay.addingTimeInterval(9 * 3600)
             let candidateEnd = calendar.date(byAdding: endTime, to: endDay)
-                ?? restoredStart.addingTimeInterval(30 * 60)
-            restoredEnd = max(candidateEnd, restoredStart.addingTimeInterval(30 * 60))
+                ?? restoredStart.addingTimeInterval(EventDraft.defaultDuration)
+            restoredEnd = max(candidateEnd, restoredStart.addingTimeInterval(EventDraft.minimumDuration))
         } else {
             restoredStart = EventDraft.defaultStart(for: startDay)
-            restoredEnd = restoredStart.addingTimeInterval(30 * 60)
+            restoredEnd = restoredStart.addingTimeInterval(EventDraft.defaultDuration)
         }
 
         startDate = restoredStart
@@ -470,7 +532,8 @@ struct EventDetailSheet: View {
     }
 
     private var dayLabel: String {
-        if event.isAllDay || Calendar.current.isDate(event.startDate, inSameDayAs: event.endDate) {
+        let calendar = Calendar.current
+        if calendar.isDate(event.startDate, inSameDayAs: event.endDate) {
             return event.startDate.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day())
         }
 
@@ -480,23 +543,19 @@ struct EventDetailSheet: View {
     }
 
     private var timeLabel: String {
-        if event.isAllDay {
-            return "All day"
-        }
-
         let start = event.startDate.formatted(.dateTime.hour().minute())
         let end = event.endDate.formatted(.dateTime.hour().minute())
         return "\(start) – \(end)"
     }
 
+    private func allDayDateLabel(_ date: Date) -> String {
+        date.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day())
+    }
+
     /// EventKit all-day ends are exclusive; the editor uses inclusive calendar days.
     private static func editorEndDate(for event: CalendarEvent) -> Date {
         guard event.isAllDay else { return event.endDate }
-        let calendar = Calendar.current
-        let start = CalendarEvent.civilDay(from: event.startDate, calendar: calendar)
-        let exclusiveEnd = CalendarEvent.civilDay(from: event.endDate, calendar: calendar)
-        let inclusive = calendar.date(byAdding: .day, value: -1, to: exclusiveEnd) ?? start
-        return max(inclusive, start)
+        return event.inclusiveAllDayEndDate()
     }
 
     private static func isSameMoment(_ lhs: Date, _ rhs: Date, allDay: Bool) -> Bool {

@@ -151,6 +151,14 @@ struct CalendarEvent: Identifiable, Hashable {
         max(endDate.timeIntervalSince(startDate) / 60.0, 15)
     }
 
+    /// Last civil day this all-day event includes (EventKit/Google ends are exclusive).
+    func inclusiveAllDayEndDate(calendar: Calendar = .current) -> Date {
+        let start = calendar.startOfDay(for: startDate)
+        let exclusive = calendar.startOfDay(for: endDate)
+        let inclusive = calendar.date(byAdding: .day, value: -1, to: exclusive) ?? start
+        return max(inclusive, start)
+    }
+
     /// Whether this event belongs on `day` (all-day ends are exclusive).
     func occurs(on day: Date, calendar: Calendar = .current) -> Bool {
         let dayStart = calendar.startOfDay(for: day)
@@ -159,8 +167,12 @@ struct CalendarEvent: Identifiable, Hashable {
         }
 
         if isAllDay {
-            // Half-open [start, end): exclusive end midnight must not appear on that day.
-            return startDate < dayEnd && endDate > dayStart
+            let startDay = calendar.startOfDay(for: startDate)
+            var exclusiveEnd = calendar.startOfDay(for: endDate)
+            if exclusiveEnd <= startDay {
+                exclusiveEnd = calendar.date(byAdding: .day, value: 1, to: startDay) ?? dayEnd
+            }
+            return dayStart >= startDay && dayStart < exclusiveEnd
         }
 
         return startDate < dayEnd && endDate > dayStart
@@ -216,9 +228,8 @@ struct CalendarEvent: Identifiable, Hashable {
     ) -> (start: Date, end: Date, isAllDay: Bool) {
         let startDay = civilDay(from: start, calendar: calendar)
         let endDay = civilDay(from: end, calendar: calendar)
-        let alignedToMidnight =
-            abs(start.timeIntervalSince(startDay)) < 60
-            && abs(end.timeIntervalSince(endDay)) < 60
+        let alignedToMidnight = isDayBoundary(start, calendar: calendar)
+            && isDayBoundary(end, calendar: calendar)
             && endDay > startDay
 
         // Midnight→midnight spans (even without the flag) belong in the all-day strip,
@@ -227,12 +238,28 @@ struct CalendarEvent: Identifiable, Hashable {
             return (start, end, false)
         }
 
-        var normalizedEnd = endDay
-        if normalizedEnd <= startDay {
-            normalizedEnd = calendar.date(byAdding: .day, value: 1, to: startDay)
+        var exclusiveEnd = endDay
+        // Exclusive ends sit on a day boundary (midnight local or GMT). Inclusive
+        // last moments (Outlook/Exchange 23:59:59) include that civil day.
+        if !isDayBoundary(end, calendar: calendar) {
+            exclusiveEnd = calendar.date(byAdding: .day, value: 1, to: endDay)
+                ?? endDay.addingTimeInterval(24 * 60 * 60)
+        }
+        if exclusiveEnd <= startDay {
+            exclusiveEnd = calendar.date(byAdding: .day, value: 1, to: startDay)
                 ?? startDay.addingTimeInterval(24 * 60 * 60)
         }
-        return (startDay, normalizedEnd, true)
+        return (startDay, exclusiveEnd, true)
+    }
+
+    /// True when `date` is midnight in the local calendar or GMT (EventKit all-day).
+    static func isDayBoundary(_ date: Date, calendar: Calendar = .current) -> Bool {
+        let local = calendar.startOfDay(for: date)
+        if abs(date.timeIntervalSince(local)) < 60 { return true }
+
+        var gmt = Calendar(identifier: .gregorian)
+        gmt.timeZone = TimeZone(secondsFromGMT: 0)!
+        return abs(date.timeIntervalSince(gmt.startOfDay(for: date))) < 60
     }
 
     /// Calendar day represented by an all-day instant (local midnight or midnight UTC).

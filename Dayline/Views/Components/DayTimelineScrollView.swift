@@ -122,7 +122,7 @@ struct DayTimelineScrollView: UIViewRepresentable {
             guard parent.draft == nil else { return }
             guard let start = dateIfEmptySlot(gesture) else { return }
             feedback.impactOccurred()
-            parent.draft = .thirtyMinutes(day: parent.day, startingAt: start)
+            parent.draft = .oneHour(day: parent.day, startingAt: start)
         }
 
         @objc func handleLongPress(_ gesture: UILongPressGestureRecognizer) {
@@ -137,7 +137,7 @@ struct DayTimelineScrollView: UIViewRepresentable {
                     // Suppress the editor sheet until the finger lifts so duration can be dragged.
                     parent.onAdjustingDraft(true)
                     feedback.impactOccurred()
-                    parent.draft = .thirtyMinutes(day: parent.day, startingAt: start)
+                    parent.draft = .oneHour(day: parent.day, startingAt: start)
                 }
                 guard let draft = parent.draft else {
                     parent.onAdjustingDraft(false)
@@ -179,7 +179,7 @@ struct DayTimelineScrollView: UIViewRepresentable {
         private func dateIfEmptySlot(_ gesture: UIGestureRecognizer) -> Date? {
             let point = gesture.location(in: hostingController?.view)
             guard point.x >= TimelineMetrics.gutterWidth else { return nil }
-            let minute = min(Self.snap(point.y), CGFloat(24 * 60 - 30))
+            let minute = min(Self.snap(point.y), CGFloat(24 * 60) - EventDraft.defaultDuration / 60)
             if hitsEvent(minute) { return nil }
             let dayStart = Calendar.current.startOfDay(for: parent.day)
             return Calendar.current.date(byAdding: .minute, value: Int(minute), to: dayStart)

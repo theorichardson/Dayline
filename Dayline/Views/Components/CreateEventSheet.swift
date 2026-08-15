@@ -18,6 +18,8 @@ struct CreateEventSheet: View {
     @State private var isSaving = false
     @State private var savedTimedStart: Date?
     @State private var savedTimedEnd: Date?
+    /// Until the user edits Ends, changing Starts keeps the current duration.
+    @State private var hasUserAdjustedEnd = false
 
     init(draftSession: DraftSession, initialDraft: EventDraft) {
         self.draftSession = draftSession
@@ -37,13 +39,12 @@ struct CreateEventSheet: View {
 
                     DatePicker(
                         "Starts",
-                        selection: $working.startDate,
+                        selection: startDateBinding,
                         displayedComponents: datePickerComponents
                     )
                     DatePicker(
                         "Ends",
-                        selection: $working.endDate,
-                        in: working.startDate...,
+                        selection: endDateBinding,
                         displayedComponents: datePickerComponents
                     )
                 }
@@ -113,13 +114,6 @@ struct CreateEventSheet: View {
             .onChange(of: working) { _, newValue in
                 draftSession.update(newValue)
             }
-            .onChange(of: working.startDate) { _, newStart in
-                if working.endDate < newStart {
-                    working.endDate = working.isAllDay
-                        ? Calendar.current.startOfDay(for: newStart)
-                        : newStart.addingTimeInterval(30 * 60)
-                }
-            }
             .onChange(of: draftSession.draft) { _, newValue in
                 // Keep sheet fields in sync when the timeline resizes the draft.
                 guard let newValue, newValue.id == working.id else { return }
@@ -136,11 +130,79 @@ struct CreateEventSheet: View {
         working.isAllDay ? [.date] : [.date, .hourAndMinute]
     }
 
+    /// Updates start and end together so Ends never briefly falls outside a valid range
+    /// (which crashes UIDatePicker when constrained with `in:`).
+    private var startDateBinding: Binding<Date> {
+        Binding(
+            get: { working.startDate },
+            set: { newStart in
+                working = Self.draftMovingStart(
+                    working,
+                    to: newStart,
+                    preservingDuration: !hasUserAdjustedEnd
+                )
+            }
+        )
+    }
+
+    private var endDateBinding: Binding<Date> {
+        Binding(
+            get: { working.endDate },
+            set: { newEnd in
+                hasUserAdjustedEnd = true
+                let clamped = working.isAllDay
+                    ? max(Calendar.current.startOfDay(for: newEnd), Calendar.current.startOfDay(for: working.startDate))
+                    : max(newEnd, working.startDate.addingTimeInterval(EventDraft.minimumDuration))
+                working = working.updating(endDate: clamped)
+            }
+        )
+    }
+
     private var allDayBinding: Binding<Bool> {
         Binding(
             get: { working.isAllDay },
             set: { setAllDay($0) }
         )
+    }
+
+    /// Move start, optionally keeping duration. Always writes start+end atomically.
+    private static func draftMovingStart(
+        _ draft: EventDraft,
+        to newStart: Date,
+        preservingDuration: Bool
+    ) -> EventDraft {
+        let calendar = Calendar.current
+        if draft.isAllDay {
+            let start = calendar.startOfDay(for: newStart)
+            let daySpan = calendar.dateComponents(
+                [.day],
+                from: calendar.startOfDay(for: draft.startDate),
+                to: calendar.startOfDay(for: draft.endDate)
+            ).day ?? 0
+            let end = preservingDuration
+                ? (calendar.date(byAdding: .day, value: daySpan, to: start) ?? start)
+                : max(calendar.startOfDay(for: draft.endDate), start)
+            return draft.updating(startDate: start, endDate: end)
+        }
+
+        if preservingDuration {
+            let duration = max(
+                draft.endDate.timeIntervalSince(draft.startDate),
+                EventDraft.minimumDuration
+            )
+            return draft.updating(
+                startDate: newStart,
+                endDate: newStart.addingTimeInterval(duration)
+            )
+        }
+
+        if draft.endDate < newStart {
+            return draft.updating(
+                startDate: newStart,
+                endDate: newStart.addingTimeInterval(EventDraft.defaultDuration)
+            )
+        }
+        return draft.updating(startDate: newStart)
     }
 
     private var preferredCalendarID: String? {
@@ -190,11 +252,11 @@ struct CreateEventSheet: View {
             restoredStart = calendar.date(byAdding: startTime, to: startDay)
                 ?? startDay.addingTimeInterval(9 * 3600)
             let candidateEnd = calendar.date(byAdding: endTime, to: endDay)
-                ?? restoredStart.addingTimeInterval(30 * 60)
-            restoredEnd = max(candidateEnd, restoredStart.addingTimeInterval(30 * 60))
+                ?? restoredStart.addingTimeInterval(EventDraft.defaultDuration)
+            restoredEnd = max(candidateEnd, restoredStart.addingTimeInterval(EventDraft.minimumDuration))
         } else {
             restoredStart = EventDraft.defaultStart(for: startDay)
-            restoredEnd = restoredStart.addingTimeInterval(30 * 60)
+            restoredEnd = restoredStart.addingTimeInterval(EventDraft.defaultDuration)
         }
 
         working = working.updating(
