@@ -74,6 +74,7 @@ targets:
         excludes:
           - "Info.plist"
       - path: Dayline/Utilities/Color+Contrast.swift
+      - path: Dayline/Models/AllDayEventTiming.swift
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.theodorerichardson.dayline.widget

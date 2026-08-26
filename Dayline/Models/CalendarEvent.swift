@@ -153,29 +153,27 @@ struct CalendarEvent: Identifiable, Hashable {
 
     /// Last civil day this all-day event includes (EventKit/Google ends are exclusive).
     func inclusiveAllDayEndDate(calendar: Calendar = .current) -> Date {
-        let start = calendar.startOfDay(for: startDate)
-        let exclusive = calendar.startOfDay(for: endDate)
+        let normalized = Self.normalizedAllDayDates(
+            start: startDate,
+            end: endDate,
+            isAllDay: true,
+            calendar: calendar
+        )
+        let start = calendar.startOfDay(for: normalized.start)
+        let exclusive = calendar.startOfDay(for: normalized.end)
         let inclusive = calendar.date(byAdding: .day, value: -1, to: exclusive) ?? start
         return max(inclusive, start)
     }
 
     /// Whether this event belongs on `day` (all-day ends are exclusive).
     func occurs(on day: Date, calendar: Calendar = .current) -> Bool {
-        let dayStart = calendar.startOfDay(for: day)
-        guard let dayEnd = calendar.date(byAdding: .day, value: 1, to: dayStart) else {
-            return false
-        }
-
-        if isAllDay {
-            let startDay = calendar.startOfDay(for: startDate)
-            var exclusiveEnd = calendar.startOfDay(for: endDate)
-            if exclusiveEnd <= startDay {
-                exclusiveEnd = calendar.date(byAdding: .day, value: 1, to: startDay) ?? dayEnd
-            }
-            return dayStart >= startDay && dayStart < exclusiveEnd
-        }
-
-        return startDate < dayEnd && endDate > dayStart
+        AllDayEventTiming.occurs(
+            on: day,
+            start: startDate,
+            end: endDate,
+            isAllDay: isAllDay,
+            calendar: calendar
+        )
     }
 
     /// Banner/all-day strip vs timed grid for a given day.
@@ -226,60 +224,22 @@ struct CalendarEvent: Identifiable, Hashable {
         isAllDay: Bool,
         calendar: Calendar = .current
     ) -> (start: Date, end: Date, isAllDay: Bool) {
-        let startDay = civilDay(from: start, calendar: calendar)
-        let endDay = civilDay(from: end, calendar: calendar)
-        let alignedToMidnight = isDayBoundary(start, calendar: calendar)
-            && isDayBoundary(end, calendar: calendar)
-            && endDay > startDay
-
-        // Midnight→midnight spans (even without the flag) belong in the all-day strip,
-        // not painted as a full-height timed block.
-        guard isAllDay || alignedToMidnight else {
-            return (start, end, false)
-        }
-
-        var exclusiveEnd = endDay
-        // Exclusive ends sit on a day boundary (midnight local or GMT). Inclusive
-        // last moments (Outlook/Exchange 23:59:59) include that civil day.
-        if !isDayBoundary(end, calendar: calendar) {
-            exclusiveEnd = calendar.date(byAdding: .day, value: 1, to: endDay)
-                ?? endDay.addingTimeInterval(24 * 60 * 60)
-        }
-        if exclusiveEnd <= startDay {
-            exclusiveEnd = calendar.date(byAdding: .day, value: 1, to: startDay)
-                ?? startDay.addingTimeInterval(24 * 60 * 60)
-        }
-        return (startDay, exclusiveEnd, true)
+        AllDayEventTiming.normalizedAllDayDates(
+            start: start,
+            end: end,
+            isAllDay: isAllDay,
+            calendar: calendar
+        )
     }
 
     /// True when `date` is midnight in the local calendar or GMT (EventKit all-day).
     static func isDayBoundary(_ date: Date, calendar: Calendar = .current) -> Bool {
-        let local = calendar.startOfDay(for: date)
-        if abs(date.timeIntervalSince(local)) < 60 { return true }
-
-        var gmt = Calendar(identifier: .gregorian)
-        gmt.timeZone = TimeZone(secondsFromGMT: 0)!
-        return abs(date.timeIntervalSince(gmt.startOfDay(for: date))) < 60
+        AllDayEventTiming.isDayBoundary(date, calendar: calendar)
     }
 
     /// Calendar day represented by an all-day instant (local midnight or midnight UTC).
     static func civilDay(from date: Date, calendar: Calendar = .current) -> Date {
-        let local = calendar.startOfDay(for: date)
-        if abs(date.timeIntervalSince(local)) < 60 {
-            return local
-        }
-
-        var gmt = Calendar(identifier: .gregorian)
-        gmt.timeZone = TimeZone(secondsFromGMT: 0)!
-        let gmtMidnight = gmt.startOfDay(for: date)
-        if abs(date.timeIntervalSince(gmtMidnight)) < 60 {
-            let parts = gmt.dateComponents([.year, .month, .day], from: date)
-            if let civil = calendar.date(from: parts) {
-                return calendar.startOfDay(for: civil)
-            }
-        }
-
-        return local
+        AllDayEventTiming.civilDay(from: date, calendar: calendar)
     }
 
     /// How this event should render on the timeline based on your RSVP.

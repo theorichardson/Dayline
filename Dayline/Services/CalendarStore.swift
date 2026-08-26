@@ -309,19 +309,7 @@ final class CalendarStore: ObservableObject {
         ekEvent.title = title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
             ? "New Event"
             : title.trimmingCharacters(in: .whitespacesAndNewlines)
-        ekEvent.isAllDay = isAllDay
-        if isAllDay {
-            let calendar = Calendar.current
-            let start = calendar.startOfDay(for: startDate)
-            let inclusiveEnd = max(calendar.startOfDay(for: endDate), start)
-            // EventKit all-day end dates are exclusive (midnight of the day after).
-            ekEvent.startDate = start
-            ekEvent.endDate = calendar.date(byAdding: .day, value: 1, to: inclusiveEnd)
-                ?? inclusiveEnd.addingTimeInterval(24 * 60 * 60)
-        } else {
-            ekEvent.startDate = startDate
-            ekEvent.endDate = max(endDate, startDate.addingTimeInterval(15 * 60))
-        }
+        applyDates(to: ekEvent, startDate: startDate, endDate: endDate, isAllDay: isAllDay)
         ekEvent.location = location
         ekEvent.notes = notes
         ekEvent.alarms = (alerts ?? EventAlert.defaults(isAllDay: isAllDay)).map { $0.makeEKAlarm() }
@@ -382,18 +370,7 @@ final class CalendarStore: ObservableObject {
         ekEvent.title = title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
             ? "New Event"
             : title.trimmingCharacters(in: .whitespacesAndNewlines)
-        ekEvent.isAllDay = isAllDay
-        if isAllDay {
-            let calendar = Calendar.current
-            let start = calendar.startOfDay(for: startDate)
-            let inclusiveEnd = max(calendar.startOfDay(for: endDate), start)
-            ekEvent.startDate = start
-            ekEvent.endDate = calendar.date(byAdding: .day, value: 1, to: inclusiveEnd)
-                ?? inclusiveEnd.addingTimeInterval(24 * 60 * 60)
-        } else {
-            ekEvent.startDate = startDate
-            ekEvent.endDate = max(endDate, startDate.addingTimeInterval(15 * 60))
-        }
+        applyDates(to: ekEvent, startDate: startDate, endDate: endDate, isAllDay: isAllDay)
         ekEvent.location = location
         ekEvent.notes = notes
         ekEvent.alarms = alerts.map { $0.makeEKAlarm() }
@@ -443,6 +420,21 @@ final class CalendarStore: ObservableObject {
             updatedEvents.contains(where: { Self.eventsLikelySame($0, remote) })
                 ? Self.event(remote, withRSVP: status)
                 : remote
+        }
+    }
+
+    /// Writes start/end onto an EventKit event. All-day spans use 12:01 AM → 7:59 PM
+    /// on the marked days so exclusive next-midnight doesn't bleed onto the following day.
+    private func applyDates(to ekEvent: EKEvent, startDate: Date, endDate: Date, isAllDay: Bool) {
+        if isAllDay {
+            let range = AllDayEventTiming.eventKitDates(startDay: startDate, inclusiveEndDay: endDate)
+            ekEvent.startDate = range.start
+            ekEvent.endDate = range.end
+            ekEvent.isAllDay = true
+        } else {
+            ekEvent.isAllDay = false
+            ekEvent.startDate = startDate
+            ekEvent.endDate = max(endDate, startDate.addingTimeInterval(15 * 60))
         }
     }
 

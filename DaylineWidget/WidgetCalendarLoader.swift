@@ -59,11 +59,17 @@ enum WidgetCalendarLoader {
         let predicate = store.predicateForEvents(withStart: start, end: dayEnd, calendars: nil)
         let events = store.events(matching: predicate)
             .filter { event in
-                // All-day ends are exclusive — EventKit still returns them on that end day.
-                if event.isAllDay, event.endDate <= dayStart {
+                guard AllDayEventTiming.occurs(
+                    on: dayStart,
+                    start: event.startDate,
+                    end: event.endDate,
+                    isAllDay: event.isAllDay,
+                    calendar: calendar
+                ) else {
                     return false
                 }
-                return event.endDate > date
+                // All-day events stay listed for the whole display day; timed ones drop after they end.
+                return event.isAllDay || event.endDate > date
             }
             .sorted { lhs, rhs in
                 if lhs.isAllDay != rhs.isAllDay {

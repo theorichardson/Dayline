@@ -8,6 +8,8 @@
 
 /* Begin PBXBuildFile section */
 		041EB78D0FF6EA126A8A98A4 /* CalendarEvent+Google.swift in Sources */ = {isa = PBXBuildFile; fileRef = D66C035BBE0FD4FC4D606DFD /* CalendarEvent+Google.swift */; };
+		A11DAE71001A11DAE7100002 /* AllDayEventTiming.swift in Sources */ = {isa = PBXBuildFile; fileRef = A11DAE71001A11DAE7100001 /* AllDayEventTiming.swift */; };
+		A11DAE71001A11DAE7100003 /* AllDayEventTiming.swift in Sources */ = {isa = PBXBuildFile; fileRef = A11DAE71001A11DAE7100001 /* AllDayEventTiming.swift */; };
 		0B7656CBCFD7C9526C72B084 /* EventAlertPicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 59D1012293EFA4C29500BFAB /* EventAlertPicker.swift */; };
 		0C238CF5912EB4BA24EC8E5A /* TimelineMetrics.swift in Sources */ = {isa = PBXBuildFile; fileRef = 990D9A1E313C80DCCFC64AB2 /* TimelineMetrics.swift */; };
 		1017A2342985606F850E3564 /* ReminderRowView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 55CCD35369F874280AF8AA63 /* ReminderRowView.swift */; };
@@ -116,6 +118,7 @@
 		8A17501BC5FBC3F8E2428D6C /* CreateEventFAB.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CreateEventFAB.swift; sourceTree = "<group>"; };
 		8C61310C6A5DF3DDB10EF49F /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		8D058074AE73144C4D19F859 /* CalendarEvent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalendarEvent.swift; sourceTree = "<group>"; };
+		A11DAE71001A11DAE7100001 /* AllDayEventTiming.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AllDayEventTiming.swift; sourceTree = "<group>"; };
 		990D9A1E313C80DCCFC64AB2 /* TimelineMetrics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimelineMetrics.swift; sourceTree = "<group>"; };
 		9EBD038D571391C8A8AAF1A2 /* RSVPPicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RSVPPicker.swift; sourceTree = "<group>"; };
 		AA533CE207E5C2AAA8AEA84C /* CalendarSplitView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalendarSplitView.swift; sourceTree = "<group>"; };
@@ -210,6 +213,7 @@
 		92079D7C4839D618C1795963 /* Models */ = {
 			isa = PBXGroup;
 			children = (
+				A11DAE71001A11DAE7100001 /* AllDayEventTiming.swift */,
 				8D058074AE73144C4D19F859 /* CalendarEvent.swift */,
 				D66C035BBE0FD4FC4D606DFD /* CalendarEvent+Google.swift */,
 				FA72B45315185E0EDD3174AA /* DaylineEventColor.swift */,
@@ -411,6 +415,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				BC95DD4C41E74BD23E0A38A5 /* Color+Contrast.swift in Sources */,
+				A11DAE71001A11DAE7100003 /* AllDayEventTiming.swift in Sources */,
 				A37CD7F33AB73C3F6925068D /* DaylineWidgetBundle.swift in Sources */,
 				8DB4D0E5DF6902CB9D0CD66A /* UpcomingEventsWidget.swift in Sources */,
 				4C66579C76ADBF9FED2BB291 /* WidgetCalendarLoader.swift in Sources */,
@@ -422,6 +427,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				B07F2AB50FF64114FDEC32B6 /* AllDayEventsStrip.swift in Sources */,
+				A11DAE71001A11DAE7100002 /* AllDayEventTiming.swift in Sources */,
 				AFFFBB1133887171542AC362 /* AttendeeRowView.swift in Sources */,
 				041EB78D0FF6EA126A8A98A4 /* CalendarEvent+Google.swift in Sources */,
 				ACCEC4F47A694D4FD2348749 /* CalendarEvent.swift in Sources */,
